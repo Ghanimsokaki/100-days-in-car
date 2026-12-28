@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drive in a Car for 100 Days</title>
+<meta name="claude:search" content="A 3D survival driving game that runs in the browser. You drive a station wagon towing a wooden platform along a desert highway to Area 51, looting roadside buildings by day, building walls, stoves and turrets on the platform, and fighting off zombies, raiders and aliens at night for 100 days. Similar in spirit to Dead Rails and A Dusty Trip.">
+<meta name="description" content="Survive 100 days on a haunted desert highway in a station wagon towing the wooden platform you build on.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1c120c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3c8 8 19 7 24 2 10 17 3 42-24 56C5 47-2 22 8 5c5 5 16 6 24-2z' fill='%23efeadb' stroke='%231b1a17' stroke-width='3'/%3E%3Ctext x='32' y='41' font-family='Arial Narrow,Arial' font-weight='800' font-size='25' text-anchor='middle' fill='%231b1a17'%3E100%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="day"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5c12 12 30 11 38 3 16 26 6 66-38 87C6 74-4 34 12 8c8 8 26 9 38-3z"/></svg><div><small>Day</small><b id="dayN">1</b></div></div>
+  <div id="clock"><b id="time">6:00 AM</b><div class="sunbar"><i id="sunpip"></i></div><span id="objective"></span></div>
+  <div id="route"><div class="line"><i id="rStorm"></i><i id="rDone"></i><div id="rTicks"></div><i id="rCar"></i></div><div class="cap"><span id="rL"></span><span id="rNext"></span><span id="rR"></span></div></div>
+  <div id="vitals">
+    <div class="v hp"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 11.500 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 3.500-3 7-10 13z"/></svg><div class="bar"><i></i></div><b></b></div>
+    <div class="v food"><svg viewBox="0 0 24 24"><path d="M7 2v7a3 3 0 0 0 2 2.800V22h2V11.800A3 3 0 0 0 13 9V2h-1.500v6h-1V2h-1v6h-1V2zM17 2c-2 1-3 4-3 7 0 2 .8 3.500 2 4v9h2V2z"/></svg><div class="bar"><i></i></div><b></b></div>
+    <div class="v water"><svg viewBox="0 0 24 24"><path d="M12 2c4 5.500 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7.500 7-13z"/></svg><div class="bar"><i></i></div><b></b></div>
+    <div class="stam"><i></i></div>
+  </div>
+  <div id="hotbar"></div>
+  <div id="ammo"><span id="wName"></span><b id="wMag"></b><em id="wRes"></em></div>
+  <div id="dash"><canvas id="gauge" width="420" height="260"></canvas></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div><div id="hurtdir"></div>
+  <div id="prompt" hidden><div class="p1"><kbd>E</kbd><span></span></div><div class="p2" hidden><kbd>F</kbd><span></span></div><div class="ring"><i></i></div></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="place"></div>
+  <div id="banner"><h2></h2><p></p></div>
+  <div id="launch" hidden></div>
+  <div id="buildbar" hidden></div>
+  <div id="keys"></div>
+  <div id="touch"><div id="look"></div><div id="stick"><i></i></div>
+    <div class="tb"><button data-tk="Fire" class="big">Fire</button><button data-tk="Aim">Aim</button><button data-tk="Space">Jump</button><button data-tk="KeyE">Use</button><button data-tk="KeyF">Alt</button><button data-tk="KeyR">Reload</button><button data-tk="KeyQ">Swap</button></div>
+    <div class="tt"><button data-tk="KeyB">Build</button><button data-tk="Tab">Pack</button><button data-tk="KeyC">Cruise</button><button data-tk="KeyV">View</button><button data-tk="Escape">Menu</button></div>
+  </div>
+</div>
+
+<div id="panel" hidden></div>
+<div id="black"></div>
+
+<main id="menu">
+  <div class="plate" aria-label="Drive in a Car for 100 Days"><i></i><i></i><i></i><i></i><small>Drive in a car for</small><h1>100 DAYS</h1><span>Nevada &nbsp; Area 51</span></div>
+  <nav id="mnav"></nav>
+  <div id="msub"></div>
+  <p id="mfoot">Sound on. Headphones help.</p>
+</main>
+
+<div id="load"><div class="plate"><i></i><i></i><i></i><i></i><small>Drive in a car for</small><h1>100 DAYS</h1><span>Nevada &nbsp; Area 51</span></div><div class="road"><i id="lbar"></i></div><p id="lmsg">Warming up the engine</p></div>
+<noscript>This game needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
