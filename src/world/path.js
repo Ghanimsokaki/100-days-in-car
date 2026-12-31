@@ -4,9 +4,15 @@ import { G } from '../core/state.js';
 import { noise, fbm, ridge, smooth, clamp, lerp, rng } from '../core/util.js';
 
 export const ROAD_W = 9.4, SLOT = 330, CHUNK = 100;
-export const roadX = s => 62 * Math.sin(s / 410) + 20 * Math.sin(s / 163 + 1.3) - 19.27;
-export const roadDX = s => 62 / 410 * Math.cos(s / 410) + 20 / 163 * Math.cos(s / 163 + 1.3);
-export const roadY = s => 5.5 * Math.sin(s / 520) + 2.2 * Math.sin(s / 223 + 2);
+const rawX = s => 62 * Math.sin(s / 410) + 20 * Math.sin(s / 163 + 1.3) - 19.27;
+const rawDX = s => 62 / 410 * Math.cos(s / 410) + 20 / 163 * Math.cos(s / 163 + 1.3);
+const rawY = s => 5.5 * Math.sin(s / 520) + 2.2 * Math.sin(s / 223 + 2);
+// Towns sit on every eighth slot; the road runs straight and level through them.
+const townC = s => { const k = Math.round((s - 4 * SLOT) / (8 * SLOT)); return k < 0 ? -1e9 : (8 * k + 4) * SLOT; };
+const townW = (s, c) => 1 - smooth(96, 215, Math.abs(s - c));
+export const roadX = s => { const c = townC(s), w = townW(s, c); return w > 0 ? lerp(rawX(s), rawX(c) + rawDX(c) * (s - c), w) : rawX(s); };
+export const roadDX = s => { const c = townC(s); return Math.abs(s - c) < 216 ? roadX(s + .5) - roadX(s - .5) : rawDX(s); };
+export const roadY = s => { const c = townC(s), w = townW(s, c); return w > 0 ? lerp(rawY(s), rawY(c), w) : rawY(s); };
 export const roadYaw = s => -Math.atan(roadDX(s));
 export const lateral = (x, s) => (x - roadX(s)) * Math.cos(roadYaw(s));
 
@@ -30,7 +36,7 @@ export function biomeAt(s, out = mixed) {
 }
 
 // ---- structure placement -------------------------------------------------
-export const SIZES = { home: [27, 17], gas: [19, 13], motel: [24, 13], diner: [16, 11], farm: [24, 18], garage: [15, 11], town: [31, 41], checkpoint: [21, 13], crash: [22, 14], church: [13, 15], house: [15, 13], lab: [18, 13], tower: [12, 12], area51: [70, 80] };
+export const SIZES = { home: [27, 17], gas: [19, 13], motel: [24, 13], diner: [16, 11], farm: [24, 18], garage: [15, 11], town: [47, 82], checkpoint: [21, 13], crash: [22, 14], church: [13, 15], house: [15, 13], lab: [18, 13], tower: [12, 12], area51: [70, 80] };
 const WEIGHTS = [
   { gas: 3, diner: 3, house: 3, garage: 2.4, farm: 2, motel: 2, church: .7, checkpoint: .5, crash: .6 },
   { gas: 2.6, motel: 2.5, garage: 2.4, diner: 1.5, crash: 1.5, checkpoint: 1.4, house: 1.2, tower: 1.2 },

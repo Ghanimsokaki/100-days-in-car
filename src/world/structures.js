@@ -3,7 +3,7 @@ import { Builder } from '../core/geo.js';
 import { signs } from './props.js';
 import { rng } from '../core/util.js';
 
-import { town, lobby } from './town.js';
+import { town, lobby, myhome } from './town.js';
 
 export const door = (a, w = 1.2) => ({ a, w, y0: 0, y1: 2.25 }), win = (a, w = 1.4, y0 = .95, y1 = 2.1, o = {}) => ({ a, w, y0, y1, ...o });
 const LAMP = 0xffd9a0;
@@ -18,7 +18,7 @@ export function gable(b, w, d, y, rise, c, o = 0) { // ridge along x
 export function gableEnd(b, mk, x, w, y, rise, t, c) { const n = 7; for (let i = 0; i < n; i++) { const f = 1 - (i + .5) / n; b.box(mk, t, rise / n + .01, w * f, x, y + i * rise / n, 0, { c }); } }
 
 const S = {
-  home: lobby, town,
+  home: lobby, town, myhome,
   gas(b, r, v) {
     const C = [[0xe8dcc0, 0xb23b2e], [0xd9e0d2, 0x2f6b66], [0xe6d6b0, 0xc8782a]][v], name = ['ROCKET', 'OASIS', 'LAST GAS'][v];
     slab(b, 34, 22, .1, 0x8d877c, 0, 0);
@@ -108,7 +108,7 @@ const S = {
     for (let i = 0; i < 7; i++) b.spawn(-24 + i * 8, -6 - (i % 2) * 10); for (const x of [-20, 20]) b.loot('military', x, 0, -14, x, 'supply'); b.meta.alien = true; b.meta.final = true;
   },
 };
-export function stake(b, x, z, i) { const h = 2.3 + (i * 7 % 5) * .11, c = [0xa07c56, 0x8d6c4a, 0xb08a60][i % 3]; b.cyl('wood', .16, .17, h, x, 0, z, { c, seg: 8, us: .5 }); b.cyl('wood', .01, .16, .38, x, h, z, { c: 0xc49a6c, seg: 8 }); }
+export function stake(b, x, z, i) { const h = 2.3 + (i * 7 % 5) * .11, c = [0xa07c56, 0x8d6c4a, 0xb08a60][i % 3]; b.cyl('wood', .19, .2, h, x, 0, z, { c, seg: 6, us: .5, open: 1 }); b.cyl('wood', .01, .19, .4, x, h, z, { c: 0xc49a6c, seg: 6, open: 1 }); }
 export function pump(b, x, z, c) { b.box('paint', .5, 1.5, .62, x, .26, z, { c, r: .06, seg: 2, col: true }); b.box('paint', .52, .4, .64, x, 1.62, z, { c: 0xe9e2cf, r: .08, seg: 2 }); for (const s of [-1, 1]) { b.box('clean', .02, .26, .4, x + s * .26, 1.3, z, { c: 0xf4ecd4, glow: 1.5 }); b.box('rubber', .025, .3, .12, x + s * .265, .85, z + .1, { c: 0x1a1816 }); b.torus('rubber', .19, .016, x + s * .29, .72, z - .06, { ry: 1.57, c: 0x171513, arc: 4.4, rz: 1 }); } b.sph('clean', .15, x, 2.17, z, { c: 0xffe8b8, glow: 2.2 }); b.use('pump', x, 1, z, 2.4); }
 function shop(b, r, W, D, C) {
   b.wall('plaster', -W / 2, D / 2, W / 2, D / 2, 3.2, .18, [win(.5, 3.4, .5, 2.4), door(W / 2 - .7, 1.5), win(W - 4, 3.4, .5, 2.4)], { c: C[0], frame: 0x8f897c, frameMat: 'metal' }); b.wall('plaster', -W / 2, -D / 2, W / 2, -D / 2, 3.2, .18, [door(W - 2, 1.1)], { c: C[0] }); for (const s of [-1, 1]) b.wall('plaster', s * W / 2, -D / 2, s * W / 2, D / 2, 3.2, .18, s > 0 ? [win(3, 1.6)] : [], { c: C[0] });
@@ -130,4 +130,5 @@ export function structure(type, variant, seed) {
   const key = type + variant; if (cache.has(key)) return cache.get(key);
   const b = new Builder(); S[type](b, rng(variant * 991 + type.length * 37 + 5), variant); b.bake(); cache.set(key, b); return b;
 }
+export const church = (b, r) => S.church(b, r);
 export const NAMES = { home: 'Last Stop Garage', gas: 'Gas station', motel: 'Mirage Motel', diner: 'Last Chance Diner', farm: 'Abandoned farm', garage: 'Garage', town: 'Town', checkpoint: 'Military checkpoint', crash: 'Crash site', church: 'Desert chapel', house: 'Farmhouse', lab: 'Black-site lab', tower: 'Radio tower', area51: 'AREA 51' };

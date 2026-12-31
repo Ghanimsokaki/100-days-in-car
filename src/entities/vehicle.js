@@ -14,9 +14,9 @@ const f = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3(),
 const surf = (x, z) => { const e = lateral(x, -z) / 5.05; return height(x, z) + (Math.abs(e) < 1 ? .05 + (1 - e * e) * .05 : 0); };
 
 export const car = {
-  up: { engine: 0, armor: 0, ram: 0, tank: 0, lights: 0, deck: 0 }, fuel: 38, hull: 100, driving: false, cruise: false, v: 0, throttle: 0, res: 0,
+  up: { engine: 0, armor: 0, ram: 0, tank: 0, lights: 0, deck: 0 }, fuel: 38, hull: 100, driving: false, cruise: false, v: 0, throttle: 0, res: 0, seats: [null, null, null, null],
   /** Fill the tank; anything over goes to the grinder's reserve and feeds back in later. */
-  addFuel(n) { const k = Math.min(n, this.fuelMax - this.fuel); this.fuel += k; this.res = Math.min(80, this.res + n - k); if (this.fuel > 1) this.dry = false; },
+  addFuel(n) { if (G.net.client) { G.net.send('fuel', +n.toFixed(2)); return; } const k = Math.min(n, this.fuelMax - this.fuel); this.fuel += k; this.res = Math.min(80, this.res + n - k); if (this.fuel > 1) this.dry = false; },
   get fuelMax() { return 60 + [0, 30, 70][this.up.tank]; }, get hullMax() { return 100 + [0, 60, 140][this.up.armor]; }, get topSpeed() { return [27, 33, 40][this.up.engine]; },
   init(scene) {
     this.scene = scene; this.m = buildCar(); this.root = this.m.root; this.root.rotation.order = 'YXZ'; scene.add(this.root);
@@ -34,7 +34,18 @@ export const car = {
   setPaint(hex) { const n = new THREE.Color(hex); this.m.body.traverse(o => { const g = o.isMesh && o.geometry.attributes.color; if (!g) return; let I = o.userData.paint; if (!I) { const b = new THREE.Color(0x2f7772); I = []; for (let i = 0; i < g.count; i++) if (Math.abs(g.getX(i) - b.r) + Math.abs(g.getY(i) - b.g) + Math.abs(g.getZ(i) - b.b) < .004) I.push(i); o.userData.paint = I; } if (!I.length) return; for (const i of I) g.setXYZ(i, n.r, n.g, n.b); g.needsUpdate = true; }); },
   setDriver(look) { if (this.look === look) return; this.look = look; this.m.body.remove(this.driver.root); const old = this.driver.root; this.driver = new Humanoid(look); this.driver.root.position.copy(old.position); this.driver.root.visible = old.visible; this.m.body.add(this.driver.root); },
   fwd(o = f) { return o.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); },
-  damage(n, quiet) { if (n <= 0) return; n *= [1, .7, .5][this.up.armor]; this.hull = Math.max(0, this.hull - n); if (!quiet) { G.shake = Math.max(G.shake, clamp(n / 18, .1, .8)); } if (this.hull <= 0 && !this.broken) { this.broken = true; this.cruise = false; G.audio?.play('breakdown'); G.ui?.toast('Engine is dead. Repair it with scrap.', 'bad'); } },
+  damage(n, quiet) { if (n <= 0) return; if (G.net.client) { if (!quiet) G.shake = Math.max(G.shake, clamp(n / 18, .1, .8)); if ((this.dq = (this.dq || 0) + n) > 1.5) { G.net.send('dmg', +this.dq.toFixed(1)); this.dq = 0; } return; } n *= [1, .7, .5][this.up.armor]; this.hull = Math.max(0, this.hull - n); if (!quiet) { G.shake = Math.max(G.shake, clamp(n / 18, .1, .8)); } if (this.hull <= 0 && !this.broken) { this.broken = true; this.cruise = false; G.audio?.play('breakdown'); G.ui?.toast('Engine is dead. Repair it with scrap.', 'bad'); } },
+  // ---- co-op ------------------------------------------------------------
+  /** Motion from whoever is simulating the car. */
+  remote(a) { this.nt = { x: a[0], z: a[1], yaw: a[2], ty: a[3], st: a[4], vx: a[5], vz: a[6], th: a[7], t: 0 }; const f = a[11] | 0; this.cruise = !!(f & 2); this.brakeOn = !!(f & 4); if (G.net.client) this.vitals(a); },
+  vitals(a) { this.fuel = a[8]; this.res = a[9]; this.hull = a[10]; this.broken = !!(a[11] & 1); this.dry = this.fuel <= 0; },
+  /** Follow a remote driver smoothly instead of simulating. */
+  follow(dt) {
+    const n = this.nt; if (!n) return this.place(dt); n.t += dt; const e = Math.min(n.t, .22), px = n.x + n.vx * e, pz = n.z + n.vz * e, k = 1 - Math.exp(-9 * dt), dx = px - this.cx, dz = pz - this.cz; if (dx * dx + dz * dz > 150) { this.cx = px; this.cz = pz; this.yaw = n.yaw; this.ty = n.ty; } else { this.cx += n.vx * dt + (dx - n.vx * dt) * k; this.cz += n.vz * dt + (dz - n.vz * dt) * k; this.yaw = wrapPi(this.yaw + wrapPi(n.yaw - this.yaw) * k); this.ty = wrapPi(this.ty + wrapPi(n.ty - this.ty) * k); }
+    this.steer = damp(this.steer, n.st, 10, dt); this.throttle = damp(this.throttle, n.th, 8, dt); this.vx = n.vx; this.vz = n.vz; const f = this.fwd(), vf = n.vx * f.x + n.vz * f.z, vl = -n.vx * f.z + n.vz * f.x; this.v = vf; this.slip = vl; this.off = Math.abs(lateral(this.cx, this.s)) > 5.4; this.tx = this.cx - f.x * 1.32 + Math.sin(this.ty) * this.t.hitch; this.tz = this.cz - f.z * 1.32 + Math.cos(this.ty) * this.t.hitch;
+    if (!G.net.client) { if (this.driving || this.cruise) this.fuel = Math.max(0, this.fuel - Math.abs(vf) * dt * .0105 * (this.off ? 1.35 : 1) - dt * .004); if (this.res > 0 && this.fuel < this.fuelMax - .5) { const q = Math.min(this.res, dt * 4, this.fuelMax - this.fuel); this.res -= q; this.fuel += q; } }
+    this.place(dt, 0, n.th); this.effects(dt, vf, vl, this.off);
+  },
   update(dt, inp) {
     const fw = this.fwd(), rx = -fw.z, rz = fw.x; let vf = this.vx * fw.x + this.vz * fw.z, vl = this.vx * rx + this.vz * rz;
     const lat = lateral(this.cx, this.s), off = Math.abs(lat) > 5.4, alive = !this.broken && this.fuel > 0; let th = 0, st = 0, hb = false, br = false;
@@ -50,8 +61,8 @@ export const car = {
     this.steer = damp(this.steer, st * lerp(.62, .085, smooth(0, 32, Math.abs(vf))), 7, dt); const yr = -vf / WB * Math.tan(this.steer);
     this.yaw = wrapPi(this.yaw + yr * dt + (hb ? -vl * .03 * dt : 0)); const grip = hb ? 1.6 : off ? 4 : 9; vl *= Math.exp(-grip * dt); vl += yr * vf * (hb ? .5 : .12) * dt;
     const f2 = this.fwd(); this.vx = f2.x * vf - f2.z * vl; this.vz = f2.z * vf + f2.x * vl; this.v = vf; this.slip = vl; this.cx += this.vx * dt; this.cz += this.vz * dt;
-    if (alive && (inp || this.cruise)) this.fuel = Math.max(0, this.fuel - Math.abs(vf) * dt * .0105 * (off ? 1.35 : 1) - dt * .004); if (this.fuel <= 0 && !this.dry) { this.dry = true; this.cruise = false; G.audio?.play('breakdown'); G.ui?.toast('Out of fuel. Pour in a fuel can.', 'bad'); } if (this.fuel > 0) this.dry = false;
-    if (this.res > 0 && this.fuel < this.fuelMax - .5) { const k = Math.min(this.res, dt * 4, this.fuelMax - this.fuel); this.res -= k; this.fuel += k; }
+    if (alive && !G.net.client && (inp || this.cruise)) this.fuel = Math.max(0, this.fuel - Math.abs(vf) * dt * .0105 * (off ? 1.35 : 1) - dt * .004); if (this.fuel <= 0 && !this.dry) { this.dry = true; this.cruise = false; G.audio?.play('breakdown'); G.ui?.toast('Out of fuel. Pour in a fuel can.', 'bad'); } if (this.fuel > 0) this.dry = false;
+    if (!G.net.client && this.res > 0 && this.fuel < this.fuelMax - .5) { const k = Math.min(this.res, dt * 4, this.fuelMax - this.fuel); this.res -= k; this.fuel += k; }
     this.off = off; this.collide(dt, vf); this.trailer(dt, vf); this.place(dt, yr * vf, th); this.effects(dt, vf, vl, off);
   },
   collide(dt, vf) {
@@ -92,6 +103,6 @@ export const car = {
     if (sp > 3) { const n = off ? .9 : .16, A = clamp(sp / 22) * n + (Math.abs(vl) > 2 ? .6 : 0); for (const w of this.m.wheels) if (R() < A * dt * 34) { w.getWorldPosition(p); p.y = surf(p.x, p.z) + .12; fx.puff(p, { c: PC.dust, s0: .35, s1: 1.4 + sp * .1, life: 1.5, a: off ? .36 : .16, vx: this.vx * .2, vz: this.vz * .2, vy: .9, j: 1.1 }); } for (const w of this.t.wheels) if (R() < A * dt * 22) { w.getWorldPosition(p); p.y = surf(p.x, p.z) + .12; fx.puff(p, { c: PC.dust, s0: .4, s1: 1.8 + sp * .1, life: 1.7, a: off ? .34 : .15, vx: this.vx * .15, vz: this.vz * .15, vy: .9, j: 1.1 }); } }
     if (on && R() < dt * (4 + Math.abs(this.throttle) * 16)) { this.m.body.localToWorld(p.set(-.55, .27, 2.75)); fx.puff(p, { c: PC.steam, s0: .08, s1: .55, life: .8, a: .12 + Math.abs(this.throttle) * .1, vy: .3, j: .3, spread: .02 }); }
     const h = this.hull / this.hullMax; if (h < .4 && R() < dt * (this.broken ? 14 : 7)) { this.m.body.localToWorld(p.set(0, .95, -1.7)); fx.puff(p, { c: h < .15 ? PC.dark : PC.smoke, s0: .2, s1: 1.8, life: 1.7, a: .4, vy: 1.7, j: .5 }); }
-    this.driver.root.visible = this.driving && G.camMode !== 'cockpit' || G.mode === 'menu'; if (this.driver.root.visible) { this.driver.animate(dt, 'sit', 0, { look: -this.steer }); this.driver.bones[3].rotation.x = 1.0 + this.steer * .5; this.driver.bones[5].rotation.x = 1.0 - this.steer * .5; }
+    const pl = G.player, se = pl?.driving ? pl.seat || 0 : 0; this.driver.root.position.set(se & 1 ? .38 : -.38, -.31, se > 1 ? 1.03 : .16); this.driver.root.visible = !!pl?.driving && G.camMode !== 'cockpit' || G.mode === 'menu'; if (this.driver.root.visible) { this.driver.animate(dt, 'sit', 0, { look: -this.steer }); this.driver.bones[3].rotation.x = 1.0 + this.steer * .5; this.driver.bones[5].rotation.x = 1.0 - this.steer * .5; }
   },
 };

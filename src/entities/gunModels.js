@@ -1,5 +1,5 @@
 // Gun geometry, shared by first-person view models, icons and enemies. Muzzle points to -z.
-export const MUZZLE = { revolver: [0, .055, -.3], shotgun: [0, .045, -.82], rifle: [0, .05, -.86], raygun: [0, .05, -.36], crowbar: [0, 0, 0], dynamite: [0, 0, 0] };
+export const MUZZLE = { revolver: [0, .055, -.3], shotgun: [0, .045, -.82], rifle: [0, .05, -.86], raygun: [0, .05, -.36], crowbar: [0, 0, 0], axe: [0, 0, 0], smg: [0, .045, -.42], dynamite: [0, 0, 0] };
 export function gunParts(b, kind, S = 'gun', W = 'gunwood') {
   const D = 0x4c4a48, L = 0x7d7a74, B = 0x8a5a36;
   if (kind === 'revolver') {
@@ -15,6 +15,10 @@ export function gunParts(b, kind, S = 'gun', W = 'gunwood') {
     b.sph(S, .05, 0, .04, -.03, { c: 0xb8bab4, sz: 1.5 }); b.cyl(S, .012, .03, .2, 0, .045, -.19, { rx: -Math.PI / 2, c: 0xb8bab4, seg: 16 }); for (let i = 0; i < 4; i++) b.torus(S, .045 - i * .008, .006, 0, .045, -.13 - i * .045, { c: 0xc8452e, seg: 22 }); b.sph(S, .017, 0, .045, -.31, { c: 0x50ffa0, glow: 4 }); b.cyl(S, .02, .02, .06, 0, .085, -.03, { c: 0x50ffa0, glow: 2.4, seg: 12 }); b.torus(S, .022, .004, 0, .088, -.03, { rx: 1.57, c: 0x8a8d86 }); b.box(S, .03, .11, .042, 0, -.07, .02, { c: 0x4a2f22, rx: -.3, r: .012, seg: 2 }); b.torus(S, .024, .0035, 0, -.015, -.04, { ry: 1.57, c: 0x8a8d86 });
   } else if (kind === 'crowbar') {
     b.cyl(S, .013, .013, .56, 0, -.12, 0, { c: 0xa3301f, seg: 6 }); b.torus(S, .05, .0125, .05, .44, 0, { c: 0xa3301f, arc: Math.PI, seg: 16 }); b.box(S, .03, .06, .012, .102, .385, 0, { c: 0x8f8a80, rz: .25 }); b.box(S, .032, .06, .01, -.004, -.17, 0, { c: 0x8f8a80, rz: -.2 }); b.cyl(S, .017, .017, .13, 0, -.1, 0, { c: 0x26221f, seg: 8 });
+  } else if (kind === 'axe') {
+    b.cyl(W, .015, .017, .62, 0, -.16, 0, { c: 0xb98a5a, seg: 8 }); b.box(S, .034, .1, .1, 0, .37, -.02, { c: 0xa3301f, r: .008 }); b.box(S, .02, .16, .05, 0, .34, -.09, { c: 0xb03a26, r: .006 }); b.box(S, .008, .19, .035, 0, .325, -.125, { c: 0xd8d4ca, r: .003 }); b.box(S, .03, .06, .05, 0, .39, .05, { c: 0x57524b, r: .008 }); b.cyl(S, .019, .019, .1, 0, -.15, 0, { c: 0x26221f, seg: 8 });
+  } else if (kind === 'smg') {
+    b.cyl(S, .021, .021, .26, 0, .045, -.13, { rx: Math.PI / 2, c: D, seg: 14 }); b.cyl(S, .011, .011, .17, 0, .045, -.34, { rx: Math.PI / 2, c: L, seg: 12 }); for (let i = 0; i < 4; i++) b.torus(S, .017, .003, 0, .045, -.28 - i * .03, { c: D, seg: 14 }); b.box(S, .026, .2, .034, 0, -.13, -.17, { c: 0x3a3836, r: .004 }); b.box(S, .034, .05, .05, 0, .005, -.17, { c: D, r: .006 }); b.torus(S, .022, .0035, 0, -.0, -.07, { ry: Math.PI / 2, c: D, seg: 18 }); b.box(S, .03, .095, .036, 0, -.065, -.01, { c: 0x2a2826, rx: -.25, r: .01, seg: 2 }); for (const x of [-.02, .02]) b.bar(S, .005, [x, .045, 0], [x, .02, .24], { c: L }); b.bar(S, .005, [-.02, .02, .24], [-.02, -.06, .24], { c: L }); b.bar(S, .005, [.02, .02, .24], [.02, -.06, .24], { c: L }); b.bar(S, .005, [-.02, -.06, .24], [.02, -.06, .24], { c: L });
   } else if (kind === 'dynamite') {
     for (const [x, z] of [[-.02, 0], [.02, 0], [0, .034]]) b.cyl(W, .019, .019, .17, x, -.06, z, { c: 0xd8402a, seg: 12 }); b.cyl(S, .044, .044, .018, 0, .02, .01, { c: 0x1c1a18, seg: 16 }); b.bar(W, .003, [0, .11, .01], [.02, .17, .01], { c: 0xe8dcc0 });
   }

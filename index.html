@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Drive in a Car for 100 Days</title>
-<meta name="claude:search" content="A 3D survival driving game that runs in the browser. You drive a station wagon towing a wooden platform along a desert highway to Area 51, picking classes in a walkable garage lobby, carrying loot in a backpack, grinding zombies into fuel, building on the platform, trading in walled towns and surviving 100 days. Similar in spirit to Dead Rails and A Dusty Trip.">
+<meta name="claude:search" content="A 3D survival driving game that runs in the browser. You drive a station wagon towing a wooden platform along a desert highway to Area 51, picking classes in a walkable garage lobby, carrying loot in a backpack, grinding zombies into fuel, building on the platform, trading in walled towns and surviving 100 days, alone or with up to three friends over a peer-to-peer connection. Similar in spirit to Dead Rails and A Dusty Trip.">
 <meta name="description" content="Survive 100 days on a haunted desert highway in a station wagon towing the wooden platform you build on.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1c120c">
@@ -29,6 +29,9 @@
   <div id="dash"><canvas id="gauge" width="420" height="260"></canvas></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div><div id="hurtdir"></div>
   <div id="prompt" hidden><div class="p1"><kbd>E</kbd><span></span></div><div class="p2" hidden><kbd>F</kbd><span></span></div><div class="ring"><i></i></div></div>
+  <div id="party" hidden></div>
+  <div id="chat" aria-live="polite"></div>
+  <input id="say-in" hidden maxlength="120" autocomplete="off" placeholder="Say something, then Enter" aria-label="Chat message">
   <div id="say" role="status"></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="place"></div>
@@ -38,7 +41,7 @@
   <div id="keys"></div>
   <div id="touch"><div id="look"></div><div id="stick"><i></i></div>
     <div class="tb"><button data-tk="Fire" class="big">Fire</button><button data-tk="Aim">Aim</button><button data-tk="Space">Jump</button><button data-tk="KeyE">Use</button><button data-tk="KeyF">Alt</button><button data-tk="KeyR">Reload</button><button data-tk="KeyQ">Swap</button><button data-tk="KeyG">Drop</button></div>
-    <div class="tt"><button data-tk="KeyB">Build</button><button data-tk="Tab">Pack</button><button data-tk="KeyC">Cruise</button><button data-tk="KeyV">View</button><button data-tk="Escape">Menu</button></div>
+    <div class="tt"><button data-tk="KeyB">Build</button><button data-tk="Tab">Pack</button><button data-tk="KeyC">Cruise</button><button data-tk="KeyV">View</button><button data-tk="KeyT" class="chatbtn">Chat</button><button data-tk="Escape">Menu</button></div>
   </div>
 </div>
 

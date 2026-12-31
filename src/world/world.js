@@ -7,8 +7,8 @@ import { rng, clamp, lerp, smooth, noise } from '../core/util.js';
 import { BoxGroup, groups } from '../core/physics.js';
 import { PROPS, signs, billboard, billboardCount } from './props.js';
 import { roadX, roadY, roadYaw, roadDX, height, normalAt, onPad, biomeAt, slot, SLOT, CHUNK, ROAD_W, biomeIndex, lateral, townName } from './path.js';
-import { CLASSES } from '../game/meta.js';
-import { itemMesh } from '../game/items.js';
+import { CLASSES, STARTERS } from '../game/meta.js';
+import { itemMesh, ITEMS } from '../game/items.js';
 import { structure, NAMES } from './structures.js';
 import { CONTAINERS, rollLoot } from './containers.js';
 import { wreckBuilder } from '../entities/vehicleModel.js';
@@ -25,7 +25,7 @@ const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), tv = new THREE.Vect
 let wreckProtos;
 
 export const world = {
-  chunks: new Map(), sites: new Map(), opened: new Set(), lightPool: [], extraLights: [], targets: [],
+  chunks: new Map(), sites: new Map(), opened: new Set(), lightPool: [], extraLights: [], targets: [], gone: new Set(),
   init(scene) {
     this.scene = scene; this.root = new THREE.Group(); scene.add(this.root); wreckProtos = [1, 2, 3].map(wreckBuilder);
     for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 2); scene.add(l); this.lightPool.push(l); }
@@ -33,7 +33,7 @@ export const world = {
     const b = new Builder(), r = rng(4); for (let i = 0; i < 60; i++) { const a = r() * 6.28, e = Math.acos(r() * 2 - 1), q = a + r.range(.4, 1.2), f = e + r.range(-.5, .5), p = (x, y) => [Math.sin(y) * Math.cos(x) * .42, Math.cos(y) * .42, Math.sin(y) * Math.sin(x) * .42]; b.bar('plant', .008, p(a, e), p(q, f), { c: r.pick([0x8a6c44, 0xa5824e, 0x6e5436]), seg: 3 }); }
     b.bake(); this.weeds = Array.from({ length: 5 }, () => { const m = b.group(); m.userData = { v: 3 + Math.random() * 3, on: false }; scene.add(m); return m; });
   },
-  clear() { for (const c of [...this.chunks.values()]) this.dropChunk(c); for (const s of [...this.sites.values()]) this.dropSite(s); this.extraLights.length = 0; },
+  clear() { for (const c of [...this.chunks.values()]) this.dropChunk(c); for (const s of [...this.sites.values()]) this.dropSite(s); this.extraLights.length = 0; this.gone.clear(); },
   update(dt, pos, force) {
     const s = -pos.z, far = { low: 5, medium: 7, high: 9, ultra: 11 }[G.settings.quality] || 9, c0 = Math.floor((s - 230) / CHUNK), c1 = Math.floor(s / CHUNK) + far; let built = 0;
     const cc = Math.floor(s / CHUNK); for (let k = 0; k <= c1 - c0; k++) for (const i of k ? [cc + k, cc - k] : [cc]) if (i >= c0 && i <= c1 && !this.chunks.has(i) && (force || built < 1)) { this.chunks.set(i, this.makeChunk(i)); built++; }
@@ -61,12 +61,12 @@ export const world = {
     for (let r = 0; r < N; r++) for (let c = 0; c < 4; c++) { const a = r * 5 + c, b = a + 1, e = a + 5, f = e + 1; ri.push(a, b, e, b, f, e); }
     g.add(this.surf(rp, rn, ru, rc, ri, M.road));
     const ch = { i, g, props: [], inst: [], groups: [], own: [] };
-    this.scatter(ch, s0); this.root.add(g); g.updateMatrixWorld(true); return ch;
+    this.scatter(ch, s0); if (this.gone.size) for (const p of ch.props) if (this.gone.has(p.key)) this.hide(p); this.root.add(g); g.updateMatrixWorld(true); return ch;
   },
   surf(p, n, u, c, i, m) { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(p, 3)); g.setAttribute('normal', new F(n, 3)); g.setAttribute('uv', new F(u, 2)); g.setAttribute('color', new F(c, 3)); g.setIndex(i); g.computeBoundingSphere(); const q = new THREE.Mesh(g, m); q.receiveShadow = true; return q; },
   scatter(ch, s0) {
     const r = rng(ch.i * 131 + 77), B = biomeAt(s0 + 50), t = B.t, lists = {}, qk = { low: .35, medium: .65, high: 1, ultra: 1.5 }[G.settings.quality] || 1;
-    const put = (kind, n, near, far, s0r, s1r, sink = 0) => {
+    const r1 = r, r2 = rng(ch.i * 977 + 5); const put = (kind, n, near, far, s0r, s1r, sink = 0, r = r1) => {
       for (let k = 0; k < n; k++) {
         const s = s0 + r() * CHUNK, sd = r() < .5 ? -1 : 1, d = lerp(near, far, Math.pow(r(), 1.7)), x = roadX(s) + sd * d, z = -s, sc = r.range(s0r, s1r) * (kind === 'rock' && d > 40 ? 1.8 : 1), ry = r() * 6.28, v = r();
         if (onPad(x, z, kind === 'grass' ? 0 : 3)) continue; const name = PROPS[kind] ? kind : kind + Math.floor(v * (kind === 'rock' ? 3 : 2)); const y = height(x, z) - sink * sc;
@@ -75,7 +75,7 @@ export const world = {
     };
     const dens = {}; for (const [b, k] of [[B.a, 1 - t], [B.b, t]]) for (const p in b.p) dens[p] = (dens[p] || 0) + b.p[p] * k;
     const cnt = (k, m = 1) => { const v = (dens[k] || 0) * m; return Math.floor(v) + (r() < v % 1 ? 1 : 0); };
-    put('rock', cnt('rock'), 8, 120, .25, 1.3, .15); put('saguaro', cnt('saguaro'), 11, 130, .7, 1.25); put('joshua', cnt('joshua'), 10, 110, .8, 1.35); put('deadtree', cnt('deadtree'), 10, 130, .65, 1.25); put('pear', cnt('pear'), 8, 60, .7, 1.4); put('bush', cnt('bush', Math.max(.6, qk)), 6.5, 80, .7, 1.7); put('grass', cnt('grass', qk * 1.6), 5.6, 42, .7, 1.8); put('bones', cnt('bones'), 7, 26, .9, 1.3); put('crystal', cnt('crystal'), 9, 70, .6, 1.5); put('junk', r() < .4 ? 1 : 0, 6.6, 12, .9, 1.1);
+    put('rock', cnt('rock'), 8, 120, .25, 1.3, .15); put('saguaro', cnt('saguaro'), 11, 130, .7, 1.25); put('joshua', cnt('joshua'), 10, 110, .8, 1.35); put('deadtree', cnt('deadtree'), 10, 130, .65, 1.25); put('pear', cnt('pear'), 8, 60, .7, 1.4); put('bush', Math.round((dens.bush || 0) * Math.max(.6, qk)), 6.5, 80, .7, 1.7, 0, r2); put('grass', Math.round((dens.grass || 0) * qk * 1.6), 5.6, 42, .7, 1.8, 0, r2); put('bones', cnt('bones'), 7, 26, .9, 1.3); put('crystal', cnt('crystal'), 9, 70, .6, 1.5); put('junk', r() < .4 ? 1 : 0, 6.6, 12, .9, 1.1);
     // utility poles march down the right shoulder
     const pole = s => { const yaw = roadYaw(s), x = roadX(s) + Math.cos(yaw) * 8.6, z = -s - Math.sin(yaw) * 8.6; return { x, z, y: height(x, z), yaw }; };
     if (s0 < G.goal - 60 && s0 > -400) {
@@ -88,7 +88,7 @@ export const world = {
       const P = PROPS[name], L = lists[name], ims = P.parts.map(({ k, g }) => { const m = new THREE.InstancedMesh(g, M[k], L.length); m.castShadow = !P.noShadow; m.receiveShadow = true; return m; });
       L.forEach((q, i) => {
         tm.compose(tv.set(q.x, q.y, q.z + s0), tq.setFromEuler(new THREE.Euler(q.tilt, q.ry, q.tilt * .7)), ts.setScalar(q.sc)); const t = P.tint || 0; if (P.biomeTint) tc.copy(B.rock).multiplyScalar(1.5 + (q.v - .5) * .4); else tc.setRGB(1 + (q.v - .5) * t * 2, 1 + ((q.v * 7) % 1 - .5) * t * 1.4, 1 + ((q.v * 13) % 1 - .5) * t);
-        for (const m of ims) { m.setMatrixAt(i, tm); m.setColorAt(i, tc); } if (!P.ghost || P.soft) ch.props.push({ name, x: q.x, y: q.y, z: q.z, r: P.r * q.sc, h: P.h * q.sc, hp: P.hp, ims, i, P, sc: q.sc });
+        for (const m of ims) { m.setMatrixAt(i, tm); m.setColorAt(i, tc); } if (!P.ghost || P.soft) ch.props.push({ name, x: q.x, y: q.y, z: q.z, r: P.r * q.sc, h: P.h * q.sc, hp: P.hp, ims, i, P, sc: q.sc, key: ch.i + name + i });
       });
       for (const m of ims) { m.computeBoundingSphere(); ch.g.add(m); ch.inst.push(m); }
       if (P.light) for (const q of L.slice(0, 2)) ch.own.push({ light: { x: q.x, y: q.y + 1.4, z: q.z, c: P.light, i: 12, r: 10 } });
@@ -113,32 +113,38 @@ export const world = {
   dropChunk(c) { this.root.remove(c.g); c.g.children.forEach(m => { if (m.isInstancedMesh) m.dispose(); else if (m.geometry && (m.material === M.terrain || m.material === M.road || m.isLineSegments)) m.geometry.dispose(); }); for (const o of c.own) o.geo?.forEach(q => q.g.dispose()); for (const q of c.groups) groups.delete(q); this.chunks.delete(c.i); },
   // ---- structures --------------------------------------------------------
   makeSite(q) {
-    const def = structure(q.type, q.variant, q.seed), g = def.group(); g.position.set(q.x, q.y, q.z); g.rotation.y = q.yaw; this.root.add(g);
+    const def = structure(q.type === 'home' && !G.lobby ? 'myhome' : q.type, q.variant, q.seed), g = def.group(); g.position.set(q.x, q.y, q.z); g.rotation.y = q.yaw; this.root.add(g);
     const boxes = def.cols.map(b => ({ ...b })), col = new BoxGroup(q.x, q.y, q.z, q.yaw, boxes, 'site'); col.site = true; groups.add(col);
-    const st = { slot: q, def, g, col, containers: [], uses: [], lights: [], groups: [], npc: [], guards: [], spawned: false, meta: def.meta, name: q.type === 'town' ? townName(q.i) : NAMES[q.type] }, W = p => col.world(p, new THREE.Vector3());
+    const st = { slot: q, def, g, col, containers: [], uses: [], lights: [], groups: [], npc: [], guards: [], spawned: false, meta: def.meta, name: q.type === 'town' ? townName(q.i) : q.type === 'home' && !G.lobby ? 'Your house' : NAMES[q.type] }, W = p => col.world(p, new THREE.Vector3());
     def.loots.forEach((l, i) => { const C = CONTAINERS[l.kind], key = q.i + ':' + i, op = this.opened.has(key), m = (op ? C.open : C.closed).group(); m.position.set(l.x, l.y, l.z); m.rotation.y = l.ry; g.add(m); const [w, h, d] = C.size, sw = Math.abs(Math.sin(l.ry)) > .7, hx = (sw ? d : w) / 2, hz = (sw ? w : d) / 2; if (h > .5) boxes.push({ x0: l.x - hx, x1: l.x + hx, y0: l.y, y1: l.y + h, z0: l.z - hz, z1: l.z + hz }); st.containers.push({ st, key, kind: l.kind, C, table: l.table || C.t, mesh: m, opened: op, local: l, pos: W({ x: l.x, y: l.y + h * .55, z: l.z }), parent: g }); }); col.bound();
     def.uses.forEach((u, i) => { const p = W(u), o = { ...u, pos: p, key: q.i + 'u' + i, st }; if (u.type === 'wreck') { const w = this.addWreck(this.root, st.groups, p.x, p.z, q.yaw + (u.ry || 0), q.seed % 3, 0, o.key); if (w) st.npc.push({ root: w.harvest.mesh }); return; } const npc = (look, pos, yaw, tick) => { const h = new Humanoid(look); h.root.position.copy(pos); h.root.rotation.y = yaw; this.root.add(h.root); const n = { h, root: h.root, tick }; st.npc.push(n); return n; };
       if (u.npc) npc(u.npc, W({ x: u.x + (u.nx - u.ox) * Math.cos(u.yaw) + (u.nz - u.oz) * Math.sin(u.yaw), y: u.y - u.oy, z: u.z - (u.nx - u.ox) * Math.sin(u.yaw) + (u.nz - u.oz) * Math.cos(u.yaw) }), q.yaw + u.yaw + Math.PI, (n, dt) => n.h.animate(dt, 'talk'));
       if (u.type === 'class') { if (!G.lobby) return; const c = CLASSES[u.n]; o.c = c; npc(c.look, W({ x: u.x, y: u.y - 1.08, z: u.z }), q.yaw + u.yaw + Math.PI, (n, dt) => { n.h.animate(dt, 'idle'); }); }
       if (['paint', 'board', 'bottle'].includes(u.type) && !G.lobby) return;
       if (u.type === 'bottle') { const m = itemMesh('cola'); m.scale.setScalar(.62); m.position.copy(p); this.root.add(m); st.npc.push({ root: m }); this.targets.push({ m, pos: p.clone().setY(p.y + .15), r: .16, site: q.i, t: 0 }); return; }
+      if (u.type === 'starter') { const c = STARTERS[u.n]; o.c = c; const m = itemMesh(c.icon); m.scale.setScalar(ITEMS[c.icon].gun ? .8 : .6); m.position.copy(p); m.rotation.y = q.yaw + u.yaw + .4; m.visible = !G.game.starter; this.root.add(m); st.npc.push({ root: m, tick: (n, dt) => { n.root.visible = !G.game.starter; n.root.rotation.y += dt * .6; } }); }
       if (u.type === 'board') { const g = new Builder(); g.panel(boardTexture(), u.bw, u.bh, 0, 0, 0, 0, { glow: .35 }); const m = g.bake().group(); m.position.copy(p); m.rotation.y = q.yaw + u.yaw; this.root.add(m); st.npc.push({ root: m }); return; }
       if (u.type === 'guard') { const n = npc('guard', p, q.yaw + (u.face > 0 ? Math.PI : 0), (n, dt) => n.h.animate(dt, 'aim', 0, { recoil: n.rec = Math.max(0, (n.rec || 0) - dt * 5) })); st.guards.push(n); return; }
       if (u.type === 'folk') { const pts = u.pts.map(([x, z]) => W({ x: u.x + (x) * Math.cos(u.yaw) + z * Math.sin(u.yaw), y: u.y + (u.pts.length > 1 || u.line !== undefined ? .04 : 0), z: u.z - x * Math.sin(u.yaw) + z * Math.cos(u.yaw) })), n = npc(u.look, pts[0], q.yaw + u.yaw + (u.face || Math.random() * 6)); n.i = 0; n.w = Math.random() * 4; n.tick = pts.length < 2 ? (k, dt) => k.h.animate(dt, k.talk > 0 ? (k.talk -= dt, 'talk') : 'idle') : (k, dt) => { const t = pts[k.i], a = k.root.position, dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz); if (k.talk > 0) { k.talk -= dt; k.h.animate(dt, 'talk'); return; } if (k.w > 0) { k.w -= dt; k.h.animate(dt, 'idle'); return; } if (d < .3) { k.i = (k.i + 1) % pts.length; k.w = 2 + Math.random() * 6; return; } a.x += dx / d * dt * 1.15; a.z += dz / d * dt * 1.15; k.root.rotation.y += Math.atan2(Math.sin(Math.atan2(-dx, -dz) - k.root.rotation.y), Math.cos(Math.atan2(-dx, -dz) - k.root.rotation.y)) * Math.min(1, dt * 5); k.h.animate(dt, 'walk', 1.15); }; o.n = n; o.pos = n.root.position; if (u.line === undefined) return; }
       if (u.type === 'saucer') { const s = buildSaucer(); s.position.copy(p); this.root.add(s); st.npc.push({ root: s }); st.saucer = s; s.userData.beam.visible = false; } st.uses.push(o); });
     st.lights = def.lights.map(l => { const p = W(l); return { ...l, x: p.x, y: p.y, z: p.z, ph: Math.random() * 9 }; }); g.updateMatrixWorld(true);
-    if (q.type === 'town') for (const z of [37.4, -37.4]) { const b = new Builder(); b.panel(signs.text(st.name.toUpperCase(), { bg: '#d8c39a', fg: '#4a2a1a', w: 768, h: 120, px: 108 }), 8, 1.2, 0, 0, 0, 0, { glow: .25 }); const m = b.bake().group(); m.position.copy(W({ x: 0, y: 5.55, z: z + Math.sign(z) * .1 })); m.rotation.y = q.yaw + (z > 0 ? 0 : Math.PI); this.root.add(m); st.npc.push({ root: m }); }
+    if (q.type === 'town') for (const z of [76.4, -76.4]) { const b = new Builder(); b.panel(signs.text(st.name.toUpperCase(), { bg: '#d8c39a', fg: '#4a2a1a', w: 768, h: 120, px: 108 }), 8, 1.2, 0, 0, 0, 0, { glow: .25 }); const m = b.bake().group(); m.position.copy(W({ x: 0, y: 5.55, z: z + Math.sign(z) * .1 })); m.rotation.y = q.yaw + (z > 0 ? 0 : Math.PI); this.root.add(m); st.npc.push({ root: m }); }
     this.scatterLoot(st); return st;
   },
   /** Loose things on the floors: what makes a building worth walking through. */
-  scatterLoot(st) { const q = st.slot; if (G.lobby || ['town', 'home'].includes(q.type)) return; const r = rng(q.seed + 5), S = st.def.spawns, n = S.length ? 3 + r.int(0, 3) : 0; for (let i = 0; i < n; i++) { const p = S[i % S.length], a = r() * 6.28, d = r.range(.3, 1.3), key = q.i + 'L' + i; const L = rollLoot('floor', -1), id = Object.keys(L)[0]; if (this.opened.has(key) || !id) continue; G.loose.spawn(id, L[id], st.col.world({ x: p.x + Math.cos(a) * d, y: p.y + .5, z: p.z + Math.sin(a) * d }, new THREE.Vector3()), { key, site: q.i }); } },
-  openContainer(c) { c.opened = true; this.opened.add(c.key); const m = c.C.open.group(); m.position.copy(c.mesh.position); m.rotation.copy(c.mesh.rotation); c.parent.remove(c.mesh); c.parent.add(m); c.mesh = m; },
+  scatterLoot(st) { const q = st.slot; if (G.lobby || G.net.client || ['town', 'home'].includes(q.type)) return; const r = rng(q.seed + 5), S = st.def.spawns, n = S.length ? 3 + r.int(0, 3) : 0; for (let i = 0; i < n; i++) { const p = S[i % S.length], a = r() * 6.28, d = r.range(.3, 1.3), key = q.i + 'L' + i; const L = rollLoot('floor', -1, r), id = Object.keys(L)[0]; if (this.opened.has(key) || !id) continue; G.loose.spawn(id, L[id], st.col.world({ x: p.x + Math.cos(a) * d, y: p.y + .5, z: p.z + Math.sin(a) * d }, new THREE.Vector3()), { key, site: q.i }); } },
+  openContainer(c) { c.opened = true; if (!this.opened.has(c.key)) { this.opened.add(c.key); G.net.share('mark', c.key); } const m = c.C.open.group(); m.position.copy(c.mesh.position); m.rotation.copy(c.mesh.rotation); c.parent.remove(c.mesh); c.parent.add(m); c.mesh = m; },
   dropSite(s) { this.root.remove(s.g); groups.delete(s.col); for (const q of s.groups) groups.delete(q); for (const n of s.npc) this.root.remove(n.root); this.sites.delete(s.slot.i); this.targets = this.targets.filter(t => t.site !== s.slot.i); G.loose?.dropSite(s.slot.i); },
   /** Props near a point (for collisions and melee). */
   near(x, z, rad, fn) { const s = -z, a = Math.floor((s - rad) / CHUNK), b = Math.floor((s + rad) / CHUNK); for (let i = a; i <= b; i++) { const c = this.chunks.get(i); if (!c) continue; for (const p of c.props) { if (p.gone) continue; const dx = p.x - x, dz = p.z - z, R = rad + p.r; if (dx * dx + dz * dz < R * R) fn(p, dx, dz); } } },
-  removeProp(p) { p.gone = true; tm.makeScale(0, 0, 0); for (const m of p.ims) { m.setMatrixAt(p.i, tm); m.instanceMatrix.needsUpdate = true; } },
+  /** Knock out a prop here and for everyone else. */
+  removeProp(p) { this.hide(p); this.gone.add(p.key); if (this.gone.size > 400) this.gone.delete(this.gone.values().next().value); G.net.share('prop', p.key); },
+  dropProp(key) { this.gone.add(key); const p = this.chunks.get(parseInt(key))?.props.find(q => q.key === key); if (p && !p.gone) { this.hide(p); fx.debris(tv.set(p.x, p.y + .8, p.z), 0x6a5440, 10, 5, .16); } },
+  /** Remember that something was opened or used up, and show it. */
+  mark(key, quiet) { if (this.opened.has(key)) return; this.opened.add(key); if (key[0] === 'w' || /^\d+u\d+$/.test(key)) for (const g of [...groups]) if (g.harvest?.key === key) { g.harvest.mesh.parent?.remove(g.harvest.mesh); groups.delete(g); } for (const s of this.sites.values()) for (const c of s.containers) if (c.key === key && !c.opened) this.openContainer(c); if (!quiet) G.net.share('mark', key); },
+  hide(p) { p.gone = true; tm.makeScale(0, 0, 0); for (const m of p.ims) { m.setMatrixAt(p.i, tm); m.instanceMatrix.needsUpdate = true; } },
   animate(dt, pos) {
-    const cand = []; for (const s of this.sites.values()) { for (const l of s.lights) cand.push(l); { const near = Math.abs(s.slot.z - pos.z) < 130; if (near) for (const n of s.npc) n.tick?.(n, dt); } if (s.def.uses) for (const u of s.uses) if (u.type === 'smoke' && Math.hypot(u.pos.x - pos.x, u.pos.z - pos.z) < 160) { fx.fire(u.pos, 1.4, dt); if (Math.random() < dt * 5) fx.puff(u.pos, { c: PC.dark, s0: 1, s1: 7, life: 6, a: .4, vy: 3.4, vx: 1.2, j: .6, drag: .2 }); } for (const l of s.lights) if (l.fire && Math.hypot(l.x - pos.x, l.z - pos.z) < 60) fx.fire(tv.set(l.x, l.y - .5, l.z), 1, dt); if (s.saucer && !s.saucer.userData.fly) { s.saucer.position.y = s.slot.y + 4.2 + Math.sin(U.uTime.value * .7) * .25; s.saucer.rotation.y += dt * .25; } }
+    const cand = []; for (const s of this.sites.values()) { for (const l of s.lights) cand.push(l); { const near = Math.abs(s.slot.z - pos.z) < 150; if (near) for (const n of s.npc) n.tick?.(n, dt); } if (s.def.uses) for (const u of s.uses) if (u.type === 'smoke' && Math.hypot(u.pos.x - pos.x, u.pos.z - pos.z) < 160) { fx.fire(u.pos, 1.4, dt); if (Math.random() < dt * 5) fx.puff(u.pos, { c: PC.dark, s0: 1, s1: 7, life: 6, a: .4, vy: 3.4, vx: 1.2, j: .6, drag: .2 }); } for (const l of s.lights) if (l.fire && Math.hypot(l.x - pos.x, l.z - pos.z) < 60) fx.fire(tv.set(l.x, l.y - .5, l.z), 1, dt); if (s.saucer && !s.saucer.userData.fly) { s.saucer.position.y = s.slot.y + 4.2 + Math.sin(U.uTime.value * .7) * .25; s.saucer.rotation.y += dt * .25; } }
     for (const t of this.targets) { if (t.t > 0 && (t.t -= dt) <= 0) t.m.visible = true; }
     for (const c of this.chunks.values()) for (const o of c.own) if (o.light) cand.push(o.light); cand.push(...this.extraLights);
     for (const l of cand) l._d = (l.x - pos.x) ** 2 + (l.y - pos.y) ** 2 * .5 + (l.z - pos.z) ** 2; cand.sort((a, b) => a._d - b._d); const nk = .55 + .45 * smooth(.05, .6, G.night), T = U.uTime.value;

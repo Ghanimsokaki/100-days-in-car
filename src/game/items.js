@@ -39,10 +39,15 @@ export const ITEMS = {
   revolver: { name: 'Revolver', w: 2, price: 45, gun: 1, tip: 'Six shots of .45.', draw: b => { b.push(0, .2, 0, Math.PI / 2, 2.2); gunParts(b, 'revolver', S, W); b.pop(); } },
   shotgun: { name: 'Pump shotgun', w: 3, price: 95, gun: 1, tip: 'Clears a doorway.', draw: b => { b.push(0, .2, 0, Math.PI / 2, 1); gunParts(b, 'shotgun', S, W); b.pop(); } },
   riflegun: { name: 'Lever rifle', w: 3, price: 130, gun: 1, tip: 'Accurate and hard-hitting.', draw: b => { b.push(0, .2, 0, Math.PI / 2, 1); gunParts(b, 'rifle', S, W); b.pop(); } },
+  axe: { name: 'Fire axe', price: 40, gun: 1, tip: 'Replaces the crowbar. Chops trees in half the swings.', draw: b => { b.push(0, .3, 0, 0, 1); gunParts(b, 'axe', S, W); b.pop(); } },
+  smg: { name: 'Grease gun', price: 160, gun: 1, tip: 'Fully automatic. Eats .45 rounds.', draw: b => { b.push(0, .2, 0, Math.PI / 2, 1.6); gunParts(b, 'smg', S, W); b.pop(); } },
+  vest: { name: 'Body armour', price: 90, gun: 1, tip: 'Always worn. Takes 30% off every hit.', draw: b => { b.box(K, .5, .56, .24, 0, 0, 0, { c: 0x4a5038, r: .1, seg: 3 }); b.box('plate', .38, .34, .04, 0, .12, .12, { c: 0x8a857a, r: .03 }); for (const x of [-.17, .17]) b.box(K, .1, .2, .22, x, .5, 0, { c: 0x3a4030, r: .04 }); for (const y of [.06, .2]) b.box(K, .52, .05, .26, 0, y, 0, { c: 0x2c3024, r: .02 }); } },
+  kit: { name: 'Repair kit', price: 24, tip: 'Fixes 70 hull. Use it next to the car.', draw: b => { b.box('paint', .56, .3, .26, 0, 0, 0, { c: 0x2f6b8f, r: .03 }); b.box('metal', .3, .04, .06, 0, .34, 0, { c: 0x57524b, r: .015 }); for (const x of [-.13, .13]) b.box('metal', .03, .06, .05, x, .3, 0, { c: 0x57524b }); b.box(C, .2, .05, .01, 0, .12, .135, { c: 0xe8e0cc }); b.box(C, .05, .2, .01, 0, .045, .135, { c: 0xe8e0cc }); } },
+  stew: { name: 'Road stew', price: 20, food: 70, water: 35, tip: 'Food +70, water +35.', draw: b => { b.cyl(S, .22, .18, .2, 0, 0, 0, { c: 0x3a3836, seg: 22 }); b.cyl(C, .2, .2, .02, 0, .185, 0, { c: 0x9a4a22, seg: 22 }); for (let i = 0; i < 6; i++) b.sph(C, .035, Math.cos(i) * .11, .205, Math.sin(i * 1.7) * .11, { c: i & 1 ? 0xe8b838 : 0x6a3a20, seg: 7 }); b.bar(S, .012, [.08, .22, 0], [.3, .42, .05], { c: 0xb8b2a6 }); } },
   raygun: { name: 'Ray gun', w: 2, price: 400, gun: 1, tip: 'Recharges itself. Do not lick.', draw: b => { b.push(0, .2, 0, Math.PI / 2, 2); gunParts(b, 'raygun', S, W); b.pop(); } },
 };
 // Backpack rules. `stack` per slot, `pouch` items use no slot, `bulky` ones are carried by hand, `burn` is litres in the grinder.
-const META = { wood: { stack: 10, burn: 1.2 }, scrap: { stack: 10 }, cloth: { stack: 10, burn: .5 }, parts: { stack: 6 }, beans: { stack: 4 }, corn: { stack: 6, burn: 1.6 }, meat: { stack: 4, burn: 2 }, steak: { stack: 4 }, water: { stack: 4 }, cola: { stack: 4 }, bandage: { stack: 5 }, medkit: { stack: 2 }, fuel: { stack: 1, burn: 18 }, watch: { stack: 4 }, gold: { stack: 2 }, core: { stack: 3 }, gnome: { stack: 2 }, vase: { stack: 1 }, silver: { stack: 2 }, camera: { stack: 2 }, tv: { bulky: 1 }, painting: { bulky: 1, burn: 3 }, drum: { bulky: 1, burn: 36 } };
+const META = { wood: { stack: 10, burn: 1.2 }, scrap: { stack: 10 }, cloth: { stack: 10, burn: .5 }, parts: { stack: 6 }, beans: { stack: 4 }, corn: { stack: 6, burn: 1.6 }, meat: { stack: 4, burn: 2 }, steak: { stack: 4 }, water: { stack: 4 }, cola: { stack: 4 }, bandage: { stack: 5 }, medkit: { stack: 2 }, fuel: { stack: 1, burn: 18 }, watch: { stack: 4 }, gold: { stack: 2 }, core: { stack: 3 }, gnome: { stack: 2 }, vase: { stack: 1 }, silver: { stack: 2 }, camera: { stack: 2 }, kit: { stack: 3 }, stew: { stack: 2 }, tv: { bulky: 1 }, painting: { bulky: 1, burn: 3 }, drum: { bulky: 1, burn: 36 } };
 for (const k in ITEMS) Object.assign(ITEMS[k], META[k] || { pouch: 1 });
 export const PACKS = [{ slots: 10, name: 'Canvas backpack' }, { slots: 14, name: 'Rucksack', cost: 60 }, { slots: 18, name: 'Expedition pack', cost: 150 }];
 function bullet(b, x, z, r, h, c1, c2) { b.cyl(S, r, r, h * .66, x, 0, z, { c: c1, seg: 12 }); b.sph(S, r * .92, x, h * .66, z, { c: c2, sy: h * .34 / r, seg: 12 }); }
@@ -50,24 +55,33 @@ function bullet(b, x, z, r, h, c1, c2) { b.cyl(S, r, r, h * .66, x, 0, z, { c: c
 export const WEAPONS = {
   crowbar: { name: 'Crowbar', melee: 1, dmg: 38, rate: .52, range: 2.5 },
   revolver: { name: 'Revolver', dmg: 42, rate: .3, mag: 6, reload: 1.7, spread: .006, ammo: 'pistol', kick: .05, range: 120 },
+  axe: { name: 'Fire axe', melee: 1, dmg: 64, rate: .6, range: 2.6, chop: 2 },
+  smg: { name: 'Grease gun', dmg: 19, rate: .085, mag: 30, reload: 2, spread: .017, ammo: 'pistol', kick: .017, range: 80, auto: 1 },
   shotgun: { name: 'Shotgun', dmg: 15, pellets: 9, rate: .82, mag: 6, reload: .48, shell: 1, spread: .05, ammo: 'shells', kick: .11, range: 45 },
   riflegun: { name: 'Lever rifle', dmg: 105, rate: .8, mag: 8, reload: 2.1, spread: .0015, ammo: 'rifle', kick: .08, range: 260, zoom: 30 },
   raygun: { name: 'Ray gun', dmg: 70, rate: .24, mag: 20, reload: 2.4, spread: .004, ammo: null, kick: .025, range: 160, plasma: 1 },
   dynamite: { name: 'Dynamite', thrown: 1, rate: .9 },
 };
-export const SLOTS = ['crowbar', 'revolver', 'shotgun', 'riflegun', 'raygun', 'dynamite'];
+export const SLOTS = ['crowbar', 'axe', 'revolver', 'smg', 'shotgun', 'riflegun', 'raygun', 'dynamite'];
 
+// tab: weapons, ammo, survival. `hand` recipes need no table.
 export const RECIPES = [
-  { id: 'bandage', out: ['bandage', 1], need: { cloth: 2 }, hand: 1 },
-  { id: 'pistol', out: ['pistol', 12], need: { scrap: 2 } },
-  { id: 'shells', out: ['shells', 6], need: { scrap: 2, cloth: 1 } },
-  { id: 'rifle', out: ['rifle', 6], need: { scrap: 3 } },
-  { id: 'medkit', out: ['medkit', 1], need: { bandage: 2, water: 1, cloth: 1 } },
-  { id: 'dynamite', out: ['dynamite', 1], need: { scrap: 2, cloth: 1, fuel: 1 } },
-  { id: 'revolver', out: ['revolver', 1], need: { scrap: 8, parts: 2, wood: 1 }, once: 1 },
-  { id: 'shotgun', out: ['shotgun', 1], need: { scrap: 12, parts: 4, wood: 3 }, once: 1 },
-  { id: 'riflegun', out: ['riflegun', 1], need: { scrap: 14, parts: 6, wood: 4 }, once: 1 },
-  { id: 'raygun', out: ['raygun', 1], need: { core: 4, parts: 8, scrap: 10 }, once: 1 },
+  { id: 'axe', tab: 'weapons', out: ['axe', 1], need: { scrap: 5, wood: 4 }, once: 1 },
+  { id: 'revolver', tab: 'weapons', out: ['revolver', 1], need: { scrap: 8, parts: 2, wood: 1 }, once: 1 },
+  { id: 'smg', tab: 'weapons', out: ['smg', 1], need: { scrap: 14, parts: 5 }, once: 1 },
+  { id: 'shotgun', tab: 'weapons', out: ['shotgun', 1], need: { scrap: 12, parts: 4, wood: 3 }, once: 1 },
+  { id: 'riflegun', tab: 'weapons', out: ['riflegun', 1], need: { scrap: 14, parts: 6, wood: 4 }, once: 1 },
+  { id: 'raygun', tab: 'weapons', out: ['raygun', 1], need: { core: 4, parts: 8, scrap: 10 }, once: 1 },
+  { id: 'vest', tab: 'weapons', out: ['vest', 1], need: { cloth: 6, scrap: 8 }, once: 1 },
+  { id: 'pistol', tab: 'ammo', out: ['pistol', 12], need: { scrap: 2 } },
+  { id: 'shells', tab: 'ammo', out: ['shells', 6], need: { scrap: 2, cloth: 1 } },
+  { id: 'rifle', tab: 'ammo', out: ['rifle', 6], need: { scrap: 3 } },
+  { id: 'dynamite', tab: 'ammo', out: ['dynamite', 1], need: { scrap: 2, cloth: 1, fuel: 1 } },
+  { id: 'bandage', tab: 'survival', out: ['bandage', 1], need: { cloth: 2 }, hand: 1 },
+  { id: 'medkit', tab: 'survival', out: ['medkit', 1], need: { bandage: 2, water: 1, cloth: 1 } },
+  { id: 'stew', tab: 'survival', out: ['stew', 1], need: { meat: 1, corn: 1, water: 1 } },
+  { id: 'kit', tab: 'survival', out: ['kit', 1], need: { scrap: 5, parts: 1 } },
+  { id: 'fuelcan', tab: 'survival', out: ['fuel', 1], need: { wood: 8, scrap: 1 } },
 ];
 export const UPGRADES = [
   { id: 'engine', name: 'Engine', tip: ['Blower: faster and stronger', 'Side pipes: top speed'], cost: [{ scrap: 10, parts: 4 }, { scrap: 18, parts: 9 }] },

@@ -9,6 +9,7 @@ function voice(f0, d, v, form = [500, 1100], rough = 28, bend = .7) { const o = 
 
 const FX = {
   revolver: () => [Z(.34, 5200, .6, 1.1, 'lowpass', 300), Z(.05, 2400, 1, .8, 'highpass'), N(170, .16, 'triangle', .9, 42)],
+  smg: () => [Z(.14, 4600, .6, .75, 'lowpass', 420), Z(.03, 2600, 1, .5, 'highpass'), N(180, .08, 'triangle', .5, 60)],
   shotgun: () => [Z(.5, 3600, .5, 1.5, 'lowpass', 160), N(120, .26, 'triangle', 1.1, 32), Z(.09, 900, .8, .5, 'bandpass', 700, .34), Z(.08, 1300, .8, .5, 'bandpass', 900, .5)],
   riflegun: () => [Z(.55, 6200, .5, 1.3, 'lowpass', 220), Z(.04, 3200, 1, 1, 'highpass'), N(150, .22, 'triangle', 1, 36), Z(.06, 2100, 2, .3, 'bandpass', 1500, .36), Z(.06, 1700, 2, .34, 'bandpass', 2300, .48)],
   raygun: () => [N(1500, .24, 'sawtooth', .22, 170), N(2300, .16, 'sine', .3, 300), Z(.1, 4000, 2, .2, 'bandpass', 900)],

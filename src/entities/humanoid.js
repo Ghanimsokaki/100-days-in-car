@@ -51,6 +51,7 @@ export const LOOKS = {
   folkA: { skin: 0xd0a07a, shirt: 0x8a9a6a, sleeve: .8, pants: 0x4a4a58, shoes: 0x3a2a1e, hat: 'cowboy', hatC: 0xb0905a, eye: 0x1a1210, eyeGlow: 1, human: 1 },
   folkB: { skin: 0xb98560, shirt: 0xa84a5a, sleeve: .5, pants: 0xa84a5a, skirt: 1, shoes: 0x3a2a1e, hair: 0x2a1a12, bun: 1, slim: 1, eye: 0x1a1210, eyeGlow: 1, human: 1 },
   folkC: { skin: 0x7a4e34, shirt: 0xc89a3c, sleeve: .4, pants: 0x3a4a5a, shoes: 0x3a2a1e, hair: 0x15100d, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  worker2: { skin: 0xb07c56, shirt: 0xb86a2a, sleeve: .8, pants: 0x46443c, shoes: 0x2b2420, hat: 'hard', hatC: 0xd8a428, vest: 0x3f6a5a, eye: 0x1a1210, eyeGlow: 1, human: 1 },
   alien: { skin: 0x8f9c94, shirt: 0x8f9c94, sleeve: 0, pants: 0x8f9c94, shoes: 0x7c8982, alien: 1, eye: 0x050706, eyeGlow: 1 },
 };
 const geoCache = {};

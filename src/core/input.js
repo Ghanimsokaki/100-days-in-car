@@ -6,17 +6,17 @@ export const input = {
   keys: new Set(), mx: 0, my: 0, fire: false, aim: false, wheel: 0, pressed: new Set(), jx: 0, jy: 0, touch: matchMedia('(pointer: coarse)').matches, locked: false, tk: {}, fallback: false,
   init(el) {
     this.el = el;
-    addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); this.pressed.add(e.code); this.onKey?.(e.code, e); });
+    addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') this.onKey?.(e.code, e); return; } if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); this.pressed.add(e.code); this.onKey?.(e.code, e); });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); this.fire = this.aim = false; });
     document.addEventListener('mousemove', e => { if (this.locked || (this.fallback && G.mode === 'play' && !this.touch)) { this.mx += clamp(e.movementX, -160, 160); this.my += clamp(e.movementY, -160, 160); } });
-    el.addEventListener('mousedown', e => { if (this.touch) return; if (G.mode === 'play' && !this.locked && !this.fallback) { this.lock(); return; } if (e.button === 0) { this.fire = true; this.pressed.add('Fire'); } if (e.button === 2) this.aim = true; });
+    el.addEventListener('mousedown', e => { if (this.touch) return; if (G.mode === 'play' && !this.locked && !this.fallback) { this.click = true; this.lock(); setTimeout(() => { this.click = false; }, 400); return; } if (e.button === 0) { this.fire = true; this.pressed.add('Fire'); } if (e.button === 2) this.aim = true; });
     addEventListener('mouseup', e => { if (e.button === 0) this.fire = false; if (e.button === 2) this.aim = false; }); el.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('wheel', e => { if (G.mode === 'play') { this.wheel += Math.sign(e.deltaY); } }, { passive: true });
     // `want` rejects a lock the browser grants late, after a panel or the death screen has opened
     document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === el; if (l && !this.want) { this.quiet = true; document.exitPointerLock(); return; } if (this.locked && !l && G.mode === 'play' && !this.quiet) this.onUnlock?.(); this.locked = l; this.quiet = false; });
     this.initTouch();
   },
-  lock() { this.want = true; if (this.touch) return; try { const p = this.el.requestPointerLock?.(); p?.catch?.(() => { this.fallback = true; }); if (!this.el.requestPointerLock) this.fallback = true; } catch { this.fallback = true; } },
+  lock() { this.want = true; if (this.touch) return; try { const p = this.el.requestPointerLock?.(); p?.catch?.(() => { if (this.click) this.fallback = true; }); if (!this.el.requestPointerLock) this.fallback = true; } catch { this.fallback = true; } },
   unlock() { this.want = false; this.quiet = true; if (document.pointerLockElement) document.exitPointerLock(); else this.quiet = false; },
   down(...c) { return c.some(k => this.keys.has(k)); },
   hit(k) { const h = this.pressed.has(k); this.pressed.delete(k); return h; },
