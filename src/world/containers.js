@@ -45,20 +45,22 @@ export const LOOT = {
   general: [['wood', 6, 2, 5], ['scrap', 5, 1, 4], ['cloth', 3, 1, 3], ['beans', 2, 1, 2], ['water', 2, 1, 2], ['parts', 1.4, 1, 1], ['pistol', 2, 6, 12]],
   pantry: [['beans', 6, 1, 3], ['corn', 3, 1, 2], ['water', 6, 1, 3], ['seeds', 1.2, 1, 2], ['cloth', 1, 1, 2], ['bandage', 1, 1, 1]],
   food: [['water', 6, 1, 3], ['meat', 4, 1, 2], ['beans', 3, 1, 2], ['corn', 2, 1, 2], ['cola', 3, 1, 2]],
-  home: [['cloth', 6, 1, 4], ['bandage', 3, 1, 2], ['watch', 1.6, 1, 1], ['pistol', 2, 4, 10], ['cash', 3, 5, 25], ['seeds', 1, 1, 2]],
+  home: [['cloth', 6, 1, 4], ['bandage', 3, 1, 2], ['watch', 1.6, 1, 1], ['pistol', 2, 4, 10], ['cash', 3, 5, 25], ['seeds', 1, 1, 2], ['gnome', 1.3, 1, 1], ['vase', 1.4, 1, 1], ['camera', 1.4, 1, 1], ['silver', 1, 1, 1]],
   gear: [['cloth', 3, 1, 3], ['pistol', 3, 6, 14], ['shells', 2.4, 2, 6], ['bandage', 2, 1, 2], ['parts', 2, 1, 2], ['shotgun', .5, 1, 1], ['revolver', .6, 1, 1]],
   tools: [['scrap', 6, 2, 6], ['parts', 4, 1, 2], ['fuel', 2.4, 1, 1], ['wood', 2, 1, 4], ['dynamite', .7, 1, 2]],
   ammo: [['pistol', 5, 8, 18], ['shells', 4, 4, 8], ['rifle', 3, 4, 10], ['dynamite', 1.2, 1, 2]],
   med: [['bandage', 6, 1, 3], ['medkit', 3, 1, 1], ['water', 1, 1, 1]],
-  rich: [['gold', 5, 1, 2], ['cash', 5, 25, 90], ['watch', 3, 1, 2], ['revolver', .7, 1, 1]],
+  rich: [['gold', 5, 1, 2], ['silver', 3, 1, 2], ['cash', 5, 25, 90], ['watch', 3, 1, 2], ['revolver', .7, 1, 1]],
   fuel: [['fuel', 9, 1, 2], ['scrap', 1, 1, 3]],
   mil: [['rifle', 4, 6, 14], ['shells', 3, 4, 10], ['dynamite', 2.6, 1, 3], ['medkit', 2, 1, 1], ['parts', 3, 1, 3], ['riflegun', 1, 1, 1], ['shotgun', .8, 1, 1]],
   alien: [['core', 5, 1, 1], ['parts', 4, 2, 4], ['gold', 2, 1, 2], ['medkit', 1.5, 1, 2]],
   junk: [['scrap', 5, 1, 3], ['cloth', 3, 1, 2], ['cola', 1, 1, 1], ['watch', .3, 1, 1]],
+  // things left lying around a building
+  floor: [['wood', 5, 1, 4], ['scrap', 5, 1, 3], ['cloth', 3, 1, 2], ['beans', 2, 1, 1], ['water', 2.4, 1, 1], ['corn', 1.4, 1, 2], ['bandage', 1.2, 1, 1], ['gnome', .8, 1, 1], ['vase', .7, 1, 1], ['camera', .7, 1, 1], ['silver', .6, 1, 1], ['fuel', 1, 1, 1], ['pistol', 1.6, 4, 8], ['tv', .8, 1, 1], ['painting', .5, 1, 1], ['drum', .8, 1, 1]],
   supply: [['medkit', 4, 1, 2], ['fuel', 5, 2, 3], ['beans', 5, 3, 5], ['water', 5, 3, 5], ['rifle', 4, 10, 20], ['shells', 4, 8, 14], ['parts', 4, 2, 4], ['riflegun', 1.4, 1, 1]],
 };
 export function rollLoot(table, luck = 0) {
-  const L = LOOT[table] || LOOT.general, out = {}, n = table === 'supply' ? 5 : 1 + (R() < .55 + luck ? 1 : 0) + (R() < .16 + luck ? 1 : 0), tot = L.reduce((a, b) => a + b[1], 0);
+  const L = LOOT[table] || LOOT.general, out = {}, n = table === 'supply' ? 5 : luck < 0 ? 1 : 1 + (R() < .55 + luck ? 1 : 0) + (R() < .16 + luck ? 1 : 0), tot = L.reduce((a, b) => a + b[1], 0);
   for (let i = 0; i < n; i++) { let t = R() * tot; for (const [k, w, lo, hi] of L) if ((t -= w) <= 0) { out[k] = (out[k] || 0) + R.int(lo, hi); break; } }
   return out;
 }

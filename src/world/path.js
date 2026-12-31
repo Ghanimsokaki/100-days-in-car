@@ -30,7 +30,7 @@ export function biomeAt(s, out = mixed) {
 }
 
 // ---- structure placement -------------------------------------------------
-export const SIZES = { home: [17, 12], gas: [19, 13], motel: [24, 13], diner: [16, 11], farm: [24, 18], garage: [15, 11], trader: [18, 12], checkpoint: [21, 13], crash: [22, 14], church: [13, 15], house: [15, 13], lab: [18, 13], tower: [12, 12], area51: [70, 80] };
+export const SIZES = { home: [27, 17], gas: [19, 13], motel: [24, 13], diner: [16, 11], farm: [24, 18], garage: [15, 11], town: [31, 41], checkpoint: [21, 13], crash: [22, 14], church: [13, 15], house: [15, 13], lab: [18, 13], tower: [12, 12], area51: [70, 80] };
 const WEIGHTS = [
   { gas: 3, diner: 3, house: 3, garage: 2.4, farm: 2, motel: 2, church: .7, checkpoint: .5, crash: .6 },
   { gas: 2.6, motel: 2.5, garage: 2.4, diner: 1.5, crash: 1.5, checkpoint: 1.4, house: 1.2, tower: 1.2 },
@@ -47,17 +47,17 @@ export function slot(i) {
   if (slots.has(i)) return slots.get(i);
   const r = rng(i * 7919 + seedBase * 104729 + 17), last = Math.floor(G.goal / SLOT);
   let o = null, s = i * SLOT + r.range(-55, 55), type;
-  if (i === 0) { type = 'home'; s = 34; }
+  if (i === 0) { type = 'home'; s = 40; }
   else if (i === last) { type = 'area51'; s = G.goal + 80; }
   else if (i > last || i === last - 1) type = null;
-  else if (i === 1) { type = 'gas'; s = 300; }
-  else if (i % 7 === 3) type = 'trader';
+  else if (i === 1) { type = 'gas'; s = 310; }
+  else if (i % 8 === 4) { type = 'town'; s = i * SLOT; }
   else if (r() < .1) type = null;
   else { const w = WEIGHTS[biomeIndex(s)]; let t = r() * Object.values(w).reduce((a, b) => a + b); for (const k in w) if ((t -= w[k]) <= 0) { type = k; break; } type ||= 'gas'; }
   if (type) {
     const [hw, hd] = SIZES[type], side = i === 0 ? 1 : r() < .5 ? -1 : 1, yaw = roadYaw(s);
-    const lat = type === 'area51' ? 0 : side * (ROAD_W / 2 + 7 + hd + r.range(0, 5));
-    o = { i, type, s, side, hw, hd, lat, x: roadX(s) + Math.cos(yaw) * lat, z: -s - Math.sin(yaw) * lat, y: 0, yaw: type === 'area51' ? yaw : yaw - side * Math.PI / 2, seed: r.int(1, 1e6), variant: r.int(0, 2) };
+    const mid = type === 'area51' || type === 'town', lat = mid ? 0 : side * (ROAD_W / 2 + 7 + hd + r.range(0, 5));
+    o = { i, type, s, side, hw, hd, lat, x: roadX(s) + Math.cos(yaw) * lat, z: -s - Math.sin(yaw) * lat, y: 0, yaw: mid ? yaw : yaw - side * Math.PI / 2, seed: r.int(1, 1e6), variant: r.int(0, 2) };
     o.cos = Math.cos(o.yaw); o.sin = Math.sin(o.yaw); o.y = roadY(s);
   }
   slots.set(i, o);
@@ -85,6 +85,8 @@ export function height(x, z) {
 const nA = new THREE.Vector3();
 export function normalAt(x, z, e = 1.2, out = nA) { return out.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); }
 /** True if a point is within `pad` metres of a structure pad. */
+const TOWNS = ['Safe Harbor', 'Dry Creek', 'Mercy', 'Copper Bend', 'Last Light', 'Tin Cup', 'Salvation', 'Halfway', 'Broken Bow', 'New Hope'];
+export const townName = i => TOWNS[Math.floor(i / 8) % TOWNS.length];
 export function onPad(x, z, pad = 2) {
   const k = Math.round(-z / SLOT);
   for (let i = k - 1; i <= k + 1; i++) { const q = slot(i); if (!q) continue; const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.cos - dz * q.sin) < q.hw + pad && Math.abs(dx * q.sin + dz * q.cos) < q.hd + pad) return q; }

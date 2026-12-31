@@ -84,3 +84,12 @@ kbd{font:700 15px/1 var(--c);display:inline-grid;place-items:center;min-width:25
 .building #hotbar,.building #ammo{display:none}.building #keys{bottom:150px}
 @media(max-width:900px){#buildbar{left:8px;right:8px;bottom:104px}}
 .touch #toasts{top:122px}.touch .driving .tb :is([data-tk=Fire],[data-tk=Aim],[data-tk=KeyR],[data-tk=KeyQ]),.touch .driving .tt [data-tk=KeyB]{display:none}
+
+#say{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);max-width:min(620px,86vw);padding:11px 22px;border-radius:10px;background:var(--tar);font:500 18px/1.35 Barlow,sans-serif;text-align:center;opacity:0;transition:opacity .25s;text-shadow:none}#say.on{opacity:1}
+#hotbar .pk{margin-left:12px;background:#17604acc}#hotbar .pk em{font-size:16px;right:6px}#hotbar .pk.full{background:#a83c22}
+.hands #hotbar div:not(.pk){opacity:.35}.hands #ammo{display:none}
+.lobby #vitals,.lobby #route,.lobby #day,.lobby #clock b,.lobby .sunbar{display:none}.lobby #clock{left:24px;top:22px}.lobby #objective{font-size:26px}.lobby #objective em{font-size:16px;margin-top:4px}
+.slots{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}.slots .it{min-height:104px;font-size:16px}.slots .it img{width:60px;height:60px}.it.empty{background:#0003;box-shadow:inset 0 0 0 1.5px #f0e7d01c}.it.empty:hover{transform:none;background:#0003}.it.on{background:var(--cream);color:var(--ink)}
+.det{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-height:76px;margin-top:12px;padding:8px 12px;border-radius:10px;background:#f0e7d010}.det img{width:60px;height:60px}.det span{flex:1 1 180px}.det b{display:block;font:700 23px/1.05 var(--c)}.det small{color:var(--dim);font-size:15px}.det .btn{min-height:46px;padding:0 17px;font-size:19px}
+.belt{display:flex;flex-wrap:wrap;gap:7px}.belt span{display:flex;align-items:center;gap:6px;padding:3px 13px 3px 5px;border-radius:9px;background:#f0e7d010;font:600 17px/1 var(--c)}.belt img{width:38px;height:38px}.belt b{font-weight:800;font-size:19px}
+.perk{padding:12px 16px;border-radius:9px;background:var(--sign);font:600 21px/1.25 var(--c)}.btn:disabled{opacity:.45;cursor:default;transform:none}.rec .cs{font:700 20px/1 var(--c)}

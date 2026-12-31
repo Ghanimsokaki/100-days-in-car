@@ -12,11 +12,12 @@ export const input = {
     el.addEventListener('mousedown', e => { if (this.touch) return; if (G.mode === 'play' && !this.locked && !this.fallback) { this.lock(); return; } if (e.button === 0) { this.fire = true; this.pressed.add('Fire'); } if (e.button === 2) this.aim = true; });
     addEventListener('mouseup', e => { if (e.button === 0) this.fire = false; if (e.button === 2) this.aim = false; }); el.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('wheel', e => { if (G.mode === 'play') { this.wheel += Math.sign(e.deltaY); } }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === el; if (this.locked && !l && G.mode === 'play' && !this.quiet) this.onUnlock?.(); this.locked = l; this.quiet = false; });
+    // `want` rejects a lock the browser grants late, after a panel or the death screen has opened
+    document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === el; if (l && !this.want) { this.quiet = true; document.exitPointerLock(); return; } if (this.locked && !l && G.mode === 'play' && !this.quiet) this.onUnlock?.(); this.locked = l; this.quiet = false; });
     this.initTouch();
   },
-  lock() { if (this.touch) return; try { const p = this.el.requestPointerLock?.(); p?.catch?.(() => { this.fallback = true; }); if (!this.el.requestPointerLock) this.fallback = true; } catch { this.fallback = true; } },
-  unlock() { this.quiet = true; if (document.pointerLockElement) document.exitPointerLock(); else this.quiet = false; },
+  lock() { this.want = true; if (this.touch) return; try { const p = this.el.requestPointerLock?.(); p?.catch?.(() => { this.fallback = true; }); if (!this.el.requestPointerLock) this.fallback = true; } catch { this.fallback = true; } },
+  unlock() { this.want = false; this.quiet = true; if (document.pointerLockElement) document.exitPointerLock(); else this.quiet = false; },
   down(...c) { return c.some(k => this.keys.has(k)); },
   hit(k) { const h = this.pressed.has(k); this.pressed.delete(k); return h; },
   endFrame() { this.mx = this.my = this.wheel = 0; this.pressed.clear(); },

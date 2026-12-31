@@ -114,7 +114,7 @@ export function initMaterials() {
   M.road = mat({ ...T.asphalt, roughness: .88, normalScale: n(.42), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, { road: true });
   M.wood = mat({ ...T.wood, roughness: .88, normalScale: n(1.1) }, { grime: .4, dust: .35 });
   M.deck = mat({ ...T.wood, roughness: .82, normalScale: n(1.2) }, { grime: .35 });
-  M.siding = mat({ ...T.siding, roughness: .85, normalScale: n(1) }, { grime: .8, dust: .8 });
+  M.siding = mat({ ...T.siding, roughness: .85, normalScale: n(1) }, { grime: .42, dust: .7 });
   M.corr = mat({ ...T.corr, roughness: .5, metalness: .65, normalScale: n(1.2) }, { grime: 1.1, dust: .5 });
   M.plate = mat({ ...T.plate, roughness: .45, metalness: .75, normalScale: n(.7) }, { grime: .8, dust: .3 });
   M.plaster = mat({ ...T.plaster, roughness: .95, normalScale: n(.9) }, { grime: .7, dust: .9 });
@@ -141,6 +141,8 @@ export function initMaterials() {
   M.gun = mat({ roughness: .34, metalness: .85 }, { grime: .35, vm: true });
   M.gunwood = mat({ ...T.wood, roughness: .5, normalScale: n(.5) }, { grime: .3, vm: true });
   M.arm = mat({ ...T.cloth, roughness: .85, normalScale: n(.8) }, { grime: .4, vm: true });
+  M.item = mat({ roughness: .55, metalness: .12 }, { grime: .22 });
+  M.itemHi = mat({ roughness: .5, metalness: .12, emissive: 0xffd890, emissiveIntensity: .32 }, { grime: .2 });
   M.ghostOk = new THREE.MeshBasicMaterial({ color: 0x8dffb0, transparent: true, opacity: .42, depthWrite: false, fog: false });
   M.ghostNo = new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: .42, depthWrite: false, fog: false });
   for (const k in M) M[k].name = k;

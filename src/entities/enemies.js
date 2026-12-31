@@ -13,6 +13,7 @@ import { car } from './vehicle.js';
 import { fx, PC } from '../core/particles.js';
 
 const v = new THREE.Vector3(), w = new THREE.Vector3(), L = new THREE.Vector3(), q = new THREE.Vector3();
+export const FUEL = { walker: 6, runner: 5, soldier: 8, hazmat: 8, brute: 24, coyote: 3, bandit: 7, alien: 16 }, BOUNTY = { bandit: 35, alien: 60, brute: 45 }, BODY = { walker: 'Walker', runner: 'Runner', soldier: 'Dead soldier', hazmat: 'Hazmat body', brute: 'Brute', coyote: 'Coyote', bandit: 'Bandit', alien: 'Alien' };
 export const TYPES = {
   walker: { looks: ['trucker', 'drifter', 'waitress', 'worker'], hp: 80, speed: [1.1, 2.2], dmg: 9, score: 1 },
   runner: { looks: ['drifter', 'trucker', 'waitress'], hp: 60, speed: [4.6, 6], dmg: 8, score: 2 },
@@ -33,13 +34,13 @@ class Enemy {
   sync() { this.root.position.copy(this.pos); this.root.rotation.y = this.yaw; }
   chest(o) { return o.copy(this.pos).setY(this.pos.y + (this.T.dog ? .55 : 1.25) * this.scale); }
   damage(n, dir, src, head) {
-    if (this.dead) return; this.hp -= n; this.alert = 1; this.h.hurt = 1; this.flinch = Math.min(.35, (this.flinch || 0) + (n > 30 ? .22 : .08)); if (dir && n > 25 && this.type !== 'brute') { this.vel.x += dir.x * Math.min(5, n * .05); this.vel.z += dir.z * Math.min(5, n * .05); }
+    if (this.dead) return; if (this.type === 'alien') n *= G.mods.alien; this.hp -= n; this.alert = 1; this.h.hurt = 1; this.flinch = Math.min(.35, (this.flinch || 0) + (n > 30 ? .22 : .08)); if (dir && n > 25 && this.type !== 'brute') { this.vel.x += dir.x * Math.min(5, n * .05); this.vel.z += dir.z * Math.min(5, n * .05); }
     if (this.hp <= 0) this.die(dir, src, head, n); else if (R() < .3) G.audio.play(this.T.dog ? 'yelp' : this.T.human ? 'grunt' : 'groan', { p: this.pos });
   }
   die(dir, src, head, n = 40) {
     this.dead = true; this.dt = 0; this.fallDir = dir ? (dir.x * -Math.sin(this.yaw) + dir.z * -Math.cos(this.yaw) > 0 ? -1 : 1) : 1; const k = src === 'road' ? 1 : src === 'blast' ? .9 : .22; this.vel.set((dir?.x || 0) * (3 + n * .06 * k * 4), src === 'road' || src === 'blast' ? R.range(3, 7) : 1, (dir?.z || 0) * (3 + n * .06 * k * 4)); this.vel.x = clamp(this.vel.x, -15, 15); this.vel.z = clamp(this.vel.z, -15, 15); this.spin = src === 'road' || src === 'blast' ? R.range(-9, 9) : 0;
     G.stats.kills++; if (src === 'road') G.stats.roadkill++; G.audio.play(this.T.dog ? 'yelp' : 'die', { p: this.pos }); if (head) fx.blood(this.chest(v).setY(this.pos.y + 1.7), dir || w.set(0, 1, 0), 16, this.goo);
-    const T = this.type, drop = []; if (this.T.dog) drop.push(['meat', R.int(1, 2), .85]); else if (T === 'bandit') drop.push(['rifle', R.int(3, 8), .6], ['cash', R.int(8, 30), .8], ['bandage', 1, .25]); else if (T === 'alien') drop.push(['core', 1, .3], ['parts', R.int(1, 2), .5]); else if (T === 'brute') drop.push(['cash', R.int(20, 60), 1], ['parts', 2, .8], ['gold', 1, .4]); else drop.push(['cash', R.int(2, 9), .28], ['cloth', 1, .16], ['pistol', R.int(3, 7), .2], ['scrap', 1, .1]); for (const [i, c, p] of drop) if (R() < p) G.game.drop(i, c, this.pos);
+    const T = this.type, drop = []; if (this.T.dog) drop.push(['meat', R.int(1, 2), .85]); else if (T === 'bandit') drop.push(['rifle', R.int(3, 8), .6], ['cash', R.int(8, 30), .8], ['bandage', 1, .25]); else if (T === 'alien') drop.push(['core', 1, .3], ['parts', R.int(1, 2), .5]); else if (T === 'brute') drop.push(['cash', R.int(20, 60), 1], ['parts', 2, .8], ['gold', 1, .4]); else drop.push(['cash', R.int(2, 9), .28], ['cloth', 1, .16], ['pistol', R.int(3, 7), .2], ['scrap', 1, .1]); this.fuel = FUEL[T] || 5; for (const [i, c, p] of drop) if (R() < p) G.game.drop(i, c, this.pos);
   }
   update(dt) {
     const T = this.T, h = this.h; this.t += dt; if (this.dead) return this.corpse(dt);
@@ -80,7 +81,16 @@ class Enemy {
   shoot(tp, driving, dist) { this.rec = 1; const g = this.h.hold.children[0]; g.updateWorldMatrix(true, false); const m = g.localToWorld(new THREE.Vector3(0, .05, -.86)), aim = w.set(tp.x, tp.y + (driving ? .9 : 1.25), tp.z).clone(), sp = .02 + dist * .0011 + (driving ? .03 : clamp(G.player.speed / 7) * .045); const dir = aim.sub(m).normalize(); dir.x += (R() - .5) * sp * 2; dir.y += (R() - .5) * sp * 1.4; dir.z += (R() - .5) * sp * 2; dir.normalize(); const hit = raycast(m, dir, 60, { glass: false }), t = hit ? hit.t : 60, end = m.clone().addScaledVector(dir, t); fx.muzzle(m, dir, .7); G.audio.play(this.T.goo ? 'raygun' : 'riflegun', { p: m });
     if (driving) { if (hit?.g === car.box || hit?.g === car.deckBox) { car.damage(this.T.dmg * .45 * G.diff.dmg, true); fx.sparks(end, 6); G.audio.play('clang', { p: end, v: .5 }); } } else { v.copy(G.player.pos).setY(G.player.pos.y + 1); const a = v.clone().sub(m), k = a.dot(dir); if (k > 0 && k < t + .3) { a.addScaledVector(dir, -k); if (Math.hypot(a.x, a.z) < .42 && Math.abs(a.y) < .95) { G.player.hurt(this.T.dmg * G.diff.dmg, this.type, this.pos); end.copy(m).addScaledVector(dir, k); } } } if (hit?.g?.tag === 'deck' && hit.box.piece) G.deck.hurt(hit.box.piece, 5); fx.tracer(m, end, this.T.goo ? 0x50ffa0 : 0xffd890, this.T.goo ? 2.6 : .9, .1); fx.sparks(end, 3); }
   roadkill() { const sp = Math.hypot(car.vx, car.vz); if (sp < 3.4) return; car.box.local(this.pos, L); if (Math.abs(L.x) < 1.25 && Math.abs(L.z) < 2.95 && L.y < 1.2 && L.y > -1) { v.set(car.vx / sp, .3, car.vz / sp); const n = sp * 15 * (car.up.ram ? 1.6 : 1); this.damage(n, v, 'road'); fx.blood(this.chest(w), v, 18, this.goo); G.audio.play('splat', { v: clamp(sp / 18, .4, 1) }); G.shake = Math.max(G.shake, clamp(sp / 40, .1, .5)); car.damage((this.type === 'brute' ? 14 : 1.6) * (car.up.ram ? .2 : 1), true); const k = this.type === 'brute' ? .6 : .965; car.vx *= k; car.vz *= k; } }
-  corpse(dt) { this.dt += dt; const f = clamp(this.dt / .55); this.vel.y -= 16 * dt; this.pos.addScaledVector(this.vel, dt); const g = Math.max(height(this.pos.x, this.pos.z), resolve(q.copy(this.pos), .2, .4, .6).ground); if (this.pos.y <= g) { this.pos.y = g; if (this.vel.y < -4) this.vel.y *= -.25; else this.vel.y = 0; this.vel.x *= Math.exp(-6 * dt); this.vel.z *= Math.exp(-6 * dt); this.spin *= Math.exp(-8 * dt); } this.yaw += this.spin * dt; this.h.animate(dt, 'dead', 0, { fall: f }); const e = 1 - (1 - f) ** 2; this.root.rotation.x = this.T.dog ? 0 : -Math.PI / 2 * e * -this.fallDir * .97; if (this.T.dog) this.root.rotation.z = Math.PI / 2 * e; this.sync(); this.root.position.y += .12 * e; if (this.dt > 11) { this.root.position.y -= (this.dt - 11) * .25; if (this.dt > 14) this.remove = true; } }
+  corpse(dt) {
+    this.dt += dt; if (this.held || this.eaten) { this.h.animate(dt, 'dead', 0, { fall: 1 }); return; }
+    const flat = e => { this.root.rotation.x = this.T.dog ? 0 : -Math.PI / 2 * e * -this.fallDir * .97; this.root.rotation.z = this.T.dog ? Math.PI / 2 * e : 0; this.sync(); this.root.position.y += (this.T.dog ? .12 : .14 * this.scale) * e; };
+    if (this.dl) { car.deckBox.world(L.copy(this.dl), this.pos); this.yaw = car.ty + this.dy; this.h.animate(dt, 'dead', 0, { fall: 1 }); flat(1); return; }
+    const f = clamp(this.dt / .55); this.vel.y -= 16 * dt; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; const r = resolve(this.pos, .22, .4, .3 + Math.max(0, -this.vel.y) * dt * 1.5); this.pos.y += this.vel.y * dt;
+    if (this.pos.y <= r.ground) { this.pos.y = r.ground; if (this.vel.y < -4) this.vel.y *= -.25; else this.vel.y = 0; const on = r.on === car.deckBox, bx = on ? car.vx : 0, bz = on ? car.vz : 0, k = Math.exp(-6 * dt); this.vel.x = bx + (this.vel.x - bx) * k; this.vel.z = bz + (this.vel.z - bz) * k; this.spin *= Math.exp(-8 * dt); this.settle = (this.settle || 0) + dt; if (on && this.settle > .35 && this.dt > .7) { this.dl = car.deckBox.local(this.pos, new THREE.Vector3()); this.dy = wrapPi(this.yaw - car.ty); } }
+    this.yaw += this.spin * dt; this.h.animate(dt, 'dead', 0, { fall: f }); flat(1 - (1 - f) ** 2); if (this.dt > 80) { this.root.position.y -= (this.dt - 80) * .25; if (this.dt > 83) this.remove = true; } else if (this.dt > 3 && this.pos.distanceToSquared(G.player.pos) > 26000) this.remove = true;
+  }
+  /** Middle of the body, for aiming at it. */
+  mid(o) { return this.root.localToWorld(o.set(0, .95, 0)); }
 }
 
 class Biker {
@@ -103,7 +113,7 @@ export const enemies = {
   clear() { for (const e of this.list) G.scene.remove(e.root); this.list = []; },
   pick(s, night) { const b = biomeIndex(s), d = G.day, r = R(); if (b === 4 && r < .3) return r < .16 ? 'alien' : 'hazmat'; if (d > 12 && night && r > .965) return 'brute'; if (r < clamp(.04 + d * .006, 0, .34)) return 'runner'; if (b === 1 && r > .9) return 'soldier'; return 'walker'; },
   populate(site) { // a structure's residents
-    if (site.spawned) return; site.spawned = true; if (site.meta.safe || site.slot.type === 'home') return; const t = site.slot.type, sp = [...site.def.spawns].sort(() => R() - .5), n = site.meta.final ? sp.length : Math.min(sp.length, Math.round((1 + G.day * .035 + R() * 2.2) * G.diff.count)), b = biomeIndex(site.slot.s);
+    if (site.spawned) return; site.spawned = true; if (G.lobby || site.meta.safe || site.slot.type === 'home') return; const t = site.slot.type, sp = [...site.def.spawns].sort(() => R() - .5), n = site.meta.final ? sp.length : Math.min(sp.length, Math.round((1 + G.day * .035 + R() * 2.2) * G.diff.count)), b = biomeIndex(site.slot.s);
     for (let i = 0; i < n; i++) { const p = site.col.world(sp[i], new THREE.Vector3()); let k = this.pick(site.slot.s, false); if (site.meta.guard) k = G.day > 3 && R() < .5 ? 'bandit' : 'soldier'; else if (site.meta.alien) k = R() < .5 ? 'alien' : 'hazmat'; else if (t === 'garage' && G.day > 8 && R() < .4) k = 'bandit'; const e = this.spawn(k, p.x, p.z, { site: site.slot.i, y: sp[i].y + .1 }); if (e) e.home.copy(p); }
   },
   /** Drop one enemy in a ring around the player, out of view where possible. */
@@ -111,7 +121,7 @@ export const enemies = {
   noise(p, r) { for (const e of this.list) if (!e.dead && e.pos.distanceTo(p) < r) e.alert = 1; },
   /** Ray against every living body. */
   ray(o, d, max, pad = 0) { let best = max, res = null; for (const e of this.list) { if (e.dead) continue; const S = e.scale; let parts; if (e.T.dog) parts = [[.55, .34 + pad, 0], [.8, .16 + pad, -.55]]; else if (e.type === 'biker') parts = [[1.65, .17 + pad, 1], [1.15, .36 + pad, 0], [.55, .5 + pad, 0]]; else parts = [[1.7 * S, .165 * S + pad * .6, 1], [1.28 * S, .3 * S + pad, 0], [.95 * S, .27 * S + pad, 0], [.5 * S, .23 * S + pad, 0]]; for (const [y, r, hd] of parts) { const x = o.x - e.pos.x, yy = o.y - e.pos.y - y, z = o.z - e.pos.z, b = x * d.x + yy * d.y + z * d.z, c = x * x + yy * yy + z * z - r * r, h = b * b - c; if (h < 0) continue; const t = Math.max(0, -b - Math.sqrt(h)); if (t < best && (b < 0 || c < 0)) { best = t; res = { e, t, head: hd === 1 }; } } } return res; },
-  update(dt) { for (const e of this.list) e.update(dt); for (let i = this.list.length - 1; i >= 0; i--) if (this.list[i].remove) { G.scene.remove(this.list[i].root); this.list.splice(i, 1); } },
+  update(dt) { for (const e of this.list) e.update(dt); const D = this.list.filter(e => e.dead && !e.held && !e.eaten && !e.dl && e.type !== 'biker' && e.dt < 80); if (D.length > 18) D.sort((a, b) => b.dt - a.dt)[0].dt = 80; for (let i = this.list.length - 1; i >= 0; i--) if (this.list[i].remove) { G.scene.remove(this.list[i].root); this.list.splice(i, 1); } },
   /** Keep riders glued to the platform as it moves. */
   carry(prev) { for (const e of this.list) if (e.on === car.deckBox && !e.dead && e.type !== 'biker') prev(e); },
   near(r) { const p = G.player.pos; return this.list.filter(e => !e.dead && e.pos.distanceTo(p) < r).length; },

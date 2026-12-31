@@ -14,14 +14,18 @@ Then open http://localhost:5173. There is no build step and nothing to install: 
 
 ## What is in it
 
+- **The lobby:** walk around Last Stop Garage, pick one of eight classes, repaint the car, shoot bottles, then get in and go. Runs pay road tokens that unlock classes.
+- **Real loot:** containers spill onto the floor. Pick things up into a backpack with slots, carry big finds by hand, or throw them on the platform, where they ride along.
+- **The grinder:** bodies are fuel. Carry a dead walker to the platform, feed it in, and the tank fills.
 - **The road:** 48, 80 or 120 km through five regions, from Dust Flats to the Restricted Zone, with a black storm behind you.
-- **The platform:** 17 buildable pieces (walls, doors, spikes, stove, bed, workbench, turret, planter, fuel still, radio and more). It can be extended twice.
-- **Structures:** gas stations, motels, diners, farms, garages, chapels, crash sites, checkpoints, labs, radio towers, trading posts and Area 51. You can walk into them and search them.
+- **Towns:** walled safe ground across the road, with a general store, gunsmith, doctor, motor works, saloon, salvage buyer and a sheriff who pays for bandits.
+- **The platform:** 17 buildable pieces (walls, doors, spikes, stove, bed, workbench, turret, planter, grinder, radio and more). It can be extended twice.
+- **Structures:** gas stations, motels, diners, farms, garages, chapels, crash sites, checkpoints, labs, radio towers and Area 51.
 - **Threats:** six kinds of undead, coyotes, bandits, raider bikes, aliens and a saucer, plus a blood moon every tenth night.
-- **Cruise control:** let the car drive itself while you cook, craft and shoot from the moving platform.
+- **Cruise control:** let the car drive itself while you grind, cook, craft and shoot from the moving platform.
 - **Two endings:** outlast day 100 on the road, or be at Area 51 when the saucer unlocks.
 
-The game saves at every dawn, in your browser.
+The game saves at every dawn and in every town, in your browser.
 
 ## Controls
 
@@ -29,8 +33,10 @@ The game saves at every dawn, in your browser.
 | --- | --- |
 | W A S D, mouse | Move or drive, look |
 | Shift, Space | Sprint, jump or handbrake |
-| E, F | Use or search, pour fuel or repair |
-| Click, right click, R | Attack, aim, reload |
+| E | Use, open, pick up into the backpack |
+| F | Carry by hand or put down, pour fuel, repair |
+| G | Drop the last thing from the backpack |
+| Click, right click, R | Attack or throw what you carry, aim, reload |
 | 1 to 6, Q | Switch weapon |
 | B | Build on the platform (R rotates, X removes, F repairs) |
 | Tab | Backpack |
@@ -45,6 +51,6 @@ Phones and tablets get on-screen controls.
 - `src/core`: materials, geometry tools, post-processing, particles, physics, audio, input
 - `src/world`: route and terrain, sky and weather, props, structures, streaming
 - `src/entities`: car and platform, characters, enemies, player, weapons
-- `src/game`: run logic, building, items, interface
+- `src/game`: run logic, loose items, building, classes and records, items, interface
 
 three.js is MIT licensed. Barlow is licensed under the SIL Open Font License. Both licences are in `vendor/`.

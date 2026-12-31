@@ -135,7 +135,7 @@ export class Builder {
   loot(kind, x, y, z, ry = 0, table) { const p = this.at(x, y, z); this.loots.push({ kind, x: p.x, y: p.y, z: p.z, ry: ry + this.yaw(), table }); return this; }
   spawn(x, z, y = 0) { const p = this.at(x, y, z); this.spawns.push({ x: p.x, y: p.y, z: p.z }); return this; }
   light(x, y, z, c, i = 20, r = 14, o = {}) { const p = this.at(x, y, z); this.lights.push({ x: p.x, y: p.y, z: p.z, c, i, r, ...o }); return this; }
-  use(type, x, y, z, r, data = {}) { const p = this.at(x, y, z); this.uses.push({ type, x: p.x, y: p.y, z: p.z, r, ...data }); return this; }
+  use(type, x, y, z, r, data = {}) { const p = this.at(x, y, z); this.uses.push({ type, x: p.x, y: p.y, z: p.z, r, yaw: this.yaw(), ox: x, oy: y, oz: z, ...data }); return this; }
   /** Textured panel (signs, posters). */
   panel(tex, w, h, x, y, z, ry = 0, o = {}) { const p = this.at(x, y, z); this.signs.push({ tex, w, h, x: p.x, y: p.y, z: p.z, ry: ry + this.yaw(), ...o }); return this; }
 

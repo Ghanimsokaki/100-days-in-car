@@ -37,6 +37,20 @@ export const LOOKS = {
   brute: { skin: 0x7f8a68, shirt: 0x54473c, sleeve: .12, pants: 0x3a3a40, shoes: 0x1e1a17, bulk: 1.5, eye: 0xff4020, torn: 1, scar: 1 },
   bandit: { skin: 0xc08a62, shirt: 0x6a4a36, sleeve: .95, pants: 0x3c3630, shoes: 0x4a2c1a, hat: 'cowboy', hatC: 0x2c221c, vest: 0x2a2420, mask: 0xa3271d, eye: 0x1a1210, eyeGlow: 1, human: 1 },
   trader: { skin: 0xb57f58, shirt: 0xc4663a, sleeve: .95, pants: 0x4a4238, shoes: 0x4a2c1a, hat: 'cowboy', hatC: 0xc9a66c, poncho: 0xb8462c, beard: 0x8b8274, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  mechanic: { skin: 0xb07c56, shirt: 0x3f5a72, sleeve: .5, pants: 0x3f5a72, shoes: 0x2b2420, hat: 'cap', hatC: 0xa3392a, beard: 0x3a2a1c, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  butcher: { skin: 0xc89468, shirt: 0x7a2f26, sleeve: .3, pants: 0x3c3630, apron: 0xc9b8a0, shoes: 0x2b2420, beard: 0x5a3a22, eye: 0x1a1210, eyeGlow: 1, human: 1, bulk: 1.12 },
+  medic: { skin: 0x8a5a3c, shirt: 0xe8e4d8, sleeve: .95, pants: 0x3a4a52, shoes: 0x2b2420, hair: 0x1c1512, eye: 0x1a1210, eyeGlow: 1, human: 1, cross: 1 },
+  cook: { skin: 0xd0a07a, shirt: 0xe4dcc8, sleeve: .4, pants: 0x4a4a50, apron: 0xf0ead8, shoes: 0x2b2420, hat: 'chef', hatC: 0xf2ecdc, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  packrat: { skin: 0xb98560, shirt: 0x6a7a4a, sleeve: .8, pants: 0x6a5a40, shoes: 0x4a2c1a, hat: 'cap', hatC: 0x8a7848, pack: 0x7a6a3e, bigpack: 1, beard: 0x8b6a4a, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  gunslinger: { skin: 0xb07c56, shirt: 0x26211e, sleeve: .95, pants: 0x3a2a20, shoes: 0x4a2c1a, hat: 'cowboy', hatC: 0x1c1815, vest: 0x6a3420, eye: 0x1a1210, eyeGlow: 1, human: 1, star: 1 },
+  agent: { skin: 0xd8b090, shirt: 0x1b1d20, sleeve: .97, pants: 0x17181b, shoes: 0x0e0e0f, hair: 0x15110f, eye: 0x101010, eyeGlow: 1, human: 1, shades: 1, tie: 1 },
+  sheriff: { skin: 0xc08a62, shirt: 0xb09a70, sleeve: .95, pants: 0x4a3a2a, shoes: 0x3a2418, hat: 'cowboy', hatC: 0xd8c49a, vest: 0x5a3a24, beard: 0xb0a894, star: 1, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  smith: { skin: 0x9a6a48, shirt: 0x5a5248, sleeve: .3, pants: 0x3a3632, apron: 0x5a3a24, shoes: 0x2b2420, beard: 0x2a1c14, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  keeper: { skin: 0xd0a07a, shirt: 0xe4dcc8, sleeve: .7, pants: 0x2c2826, vest: 0x7a2f26, shoes: 0x1e1a17, hair: 0x4a2f1c, eye: 0x1a1210, eyeGlow: 1, human: 1, slim: 1 },
+  guard: { skin: 0xb07c56, shirt: 0x5a6a72, sleeve: .95, pants: 0x4a4238, shoes: 0x3a2418, hat: 'cowboy', hatC: 0x7a5a3a, vest: 0x3a3a34, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  folkA: { skin: 0xd0a07a, shirt: 0x8a9a6a, sleeve: .8, pants: 0x4a4a58, shoes: 0x3a2a1e, hat: 'cowboy', hatC: 0xb0905a, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  folkB: { skin: 0xb98560, shirt: 0xa84a5a, sleeve: .5, pants: 0xa84a5a, skirt: 1, shoes: 0x3a2a1e, hair: 0x2a1a12, bun: 1, slim: 1, eye: 0x1a1210, eyeGlow: 1, human: 1 },
+  folkC: { skin: 0x7a4e34, shirt: 0xc89a3c, sleeve: .4, pants: 0x3a4a5a, shoes: 0x3a2a1e, hair: 0x15100d, eye: 0x1a1210, eyeGlow: 1, human: 1 },
   alien: { skin: 0x8f9c94, shirt: 0x8f9c94, sleeve: 0, pants: 0x8f9c94, shoes: 0x7c8982, alien: 1, eye: 0x050706, eyeGlow: 1 },
 };
 const geoCache = {};
@@ -56,7 +70,10 @@ function makeGeo(name) {
   if (L.vest) s.add(loft([{ y: 1.0, rx: .19 * w, rz: .14 * w }, { y: 1.2, rx: .205 * w, rz: .15 * w }, { y: 1.4, rx: .215 * w, rz: .145 * w }, { y: 1.455, rx: .16 * w, rz: .115 * w }], 14, { capA: false, capB: false }), torsoW, { c: L.vest });
   if (L.vest && L.hat === 'helmet') for (const x of [-.09, 0, .09]) s.add(rbox(.075, .1, .05, .012), torsoW, { m: T(x, 1.1, -.165), c: 0x343826 });
   if (L.poncho) s.add(loft([{ y: .92, rx: .4, rz: .3, c: L.poncho }, { y: .98, rx: .385, rz: .29, c: 0xe2c89a }, { y: 1.02, rx: .37, rz: .28, c: L.poncho }, { y: 1.2, rx: .33, rz: .23, c: L.poncho }, { y: 1.24, rx: .32, rz: .22, c: 0x2f6b66 }, { y: 1.28, rx: .31, rz: .21, c: L.poncho }, { y: 1.46, rx: .2, rz: .14, c: L.poncho }, { y: 1.53, rx: .1, rz: .1, c: 0xe2c89a }], 20, { capA: false, capB: false }), torsoW);
-  if (L.pack) s.add(rbox(.3, .4, .17, .05, 2), 1, { m: T(0, 1.24, .2), c: L.pack });
+  if (L.pack) { s.add(rbox(.3, .4, .17, .05, 2), 1, { m: T(0, 1.24, .2), c: L.pack }); if (L.bigpack) { s.add(rbox(.4, .56, .26, .08, 2), 1, { m: T(0, 1.3, .27), c: L.pack }); s.add(loft([{ y: -.26, rx: .08 }, { y: .26, rx: .08 }], 12), 1, { m: T(0, 1.65, .25, 0, 0, Math.PI / 2), c: 0xa8452e }); } }
+  if (L.star) { s.add(loft([{ y: 0, rx: .035 }, { y: .012, rx: .035 }], 5), 1, { m: T(-.09, 1.33, -.155, Math.PI / 2), c: 0xe0b84a }); }
+  if (L.cross) { s.add(rbox(.09, .028, .02, .004), 1, { m: T(.08, 1.34, -.135), c: 0xc23a2a }); s.add(rbox(.028, .09, .021, .004), 1, { m: T(.08, 1.34, -.135), c: 0xc23a2a }); }
+  if (L.tie) { s.add(rbox(.13, .26, .02, .01), torsoW, { m: T(0, 1.36, -.128), c: 0xe8e4d8 }); s.add(rbox(.038, .25, .02, .006), torsoW, { m: T(0, 1.35, -.14), c: 0x16181c }); }
   if (L.torn) for (let i = 0; i < 5; i++) s.add(rbox(.07, .05, .02, .008), torsoW, { m: T(r.range(-.1, .1), r.range(1.02, 1.35), -.118 * w, 0, 0, r()), c: dark(L.skin, .55) });
   // neck and head
   s.add(loft([{ y: 1.46, rx: .062 * (al ? .55 : w) }, { y: 1.6, rx: .055 * (al ? .55 : w) }], 10), (x, y) => [1, 2, smooth(1.48, 1.56, y)], { c: L.skin });
@@ -72,7 +89,8 @@ function makeGeo(name) {
     if (L.beard) s.add(new THREE.SphereGeometry(.085, 14, 10), 2, { m: T(0, 1.6, -.075, 0, 0, 0, [.95, 1.15, .7]), c: L.beard });
     if (L.mask) s.add(loft([{ y: 1.52, rx: .05, rz: .06, z: -.05 }, { y: 1.6, rx: .105, rz: .118, z: -.02 }, { y: 1.68, rx: .121, rz: .133, z: -.014 }], 16, { capB: false }), 2, { c: L.mask });
     if (L.scar) s.add(rbox(.014, .15, .02, .005), 2, { m: T(.05, 1.72, -.118, 0, 0, .3), c: 0x5a1a14 });
-    const H = L.hatC;
+    const H = L.hatC; if (L.shades) { for (const q of [-1, 1]) s.add(rbox(.062, .036, .02, .008), 2, { m: T(q * .042, 1.706, -.128), c: 0x08090a }); s.add(rbox(.2, .01, .02, .003), 2, { m: T(0, 1.718, -.122), c: 0x08090a }); }
+    if (L.hat === 'chef') { s.add(loft([{ y: 0, rx: .13 }, { y: .1, rx: .135 }, { y: .14, rx: .185 }, { y: .24, rx: .19 }, { y: .29, rx: .12 }, { y: .3, rx: .02 }], 18), 2, { m: T(0, 1.75, .005), c: H }); }
     if (L.hat === 'cap') { s.add(new THREE.SphereGeometry(.129, 18, 10, 0, 7, 0, 1.45), 2, { m: T(0, 1.715, -.005, 0, 0, 0, [1, 1.05, 1.06]), c: H }); s.add(rbox(.17, .014, .12, .006), 2, { m: T(0, 1.735, -.18, .12), c: dark(H, .8) }); s.add(rbox(.09, .055, .01, .004), 2, { m: T(0, 1.785, -.127, -.25), c: 0xd8cfb8 }); }
     if (L.hat === 'hard' || L.hat === 'helmet') { s.add(new THREE.SphereGeometry(.142, 20, 12, 0, 7, 0, L.hat === 'helmet' ? 1.75 : 1.5), 2, { m: T(0, 1.715, 0, 0, 0, 0, [1.02, 1.05, 1.14]), c: H }); if (L.hat === 'hard') { s.add(loft([{ y: 0, rx: .165, rz: .185 }, { y: .014, rx: .16, rz: .18 }], 20), 2, { m: T(0, 1.72, -.01), c: H }); s.add(rbox(.03, .02, .28, .008), 2, { m: T(0, 1.865, 0), c: H }); } }
     if (L.hat === 'cowboy') { const bg = loft([{ y: 0, rx: .24, rz: .275 }, { y: .012, rx: .235, rz: .27 }], 28), p = bg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.pow(Math.abs(p.getX(i)) / .24, 2.4) * .085 - Math.pow(Math.abs(p.getZ(i)) / .27, 3) * .03); bg.computeVertexNormals(); s.add(bg, 2, { m: T(0, 1.745, -.005), c: H }); const cr = loft([{ y: 0, rx: .13, rz: .15 }, { y: .08, rx: .122, rz: .142 }, { y: .135, rx: .098, rz: .125 }, { y: .145, rx: .05, rz: .09 }, { y: .12, rx: .01, rz: .06 }], 20); s.add(cr, 2, { m: T(0, 1.75, -.005), c: H }); s.add(loft([{ y: 0, rx: .133, rz: .153 }, { y: .028, rx: .13, rz: .15 }], 20, { capA: false, capB: false }), 2, { m: T(0, 1.76, -.005), c: 0x5a3018 }); }

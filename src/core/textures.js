@@ -87,7 +87,7 @@ const steps = [
     T.siding = surface(256, 3, (u, v) => {
       const b = Math.floor(v * 8), f = v * 8 - b;
       const lap = smooth(0, .12, f), g = noise(u * 6 + b * 3, v * 90, 256) * .5;
-      const peel = smooth(.12, .4, fbm(u * 5 + 2, v * 5, 4, 5));
+      const peel = smooth(.2, .62, fbm(u * 5 + 2, v * 5, 4, 5)) * .7;
       const l = st[b] * (.86 + g * .12) * (.45 + .55 * lap);
       return [f * -.9 + lap * 1.6 + g * .3 - peel * .25, lerp(l, l * .62, peel), lerp(l, l * .54, peel), lerp(l, l * .46, peel)];
     });

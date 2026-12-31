@@ -14,7 +14,9 @@ const f = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3(),
 const surf = (x, z) => { const e = lateral(x, -z) / 5.05; return height(x, z) + (Math.abs(e) < 1 ? .05 + (1 - e * e) * .05 : 0); };
 
 export const car = {
-  up: { engine: 0, armor: 0, ram: 0, tank: 0, lights: 0, deck: 0 }, fuel: 38, hull: 100, driving: false, cruise: false, v: 0, throttle: 0,
+  up: { engine: 0, armor: 0, ram: 0, tank: 0, lights: 0, deck: 0 }, fuel: 38, hull: 100, driving: false, cruise: false, v: 0, throttle: 0, res: 0,
+  /** Fill the tank; anything over goes to the grinder's reserve and feeds back in later. */
+  addFuel(n) { const k = Math.min(n, this.fuelMax - this.fuel); this.fuel += k; this.res = Math.min(80, this.res + n - k); if (this.fuel > 1) this.dry = false; },
   get fuelMax() { return 60 + [0, 30, 70][this.up.tank]; }, get hullMax() { return 100 + [0, 60, 140][this.up.armor]; }, get topSpeed() { return [27, 33, 40][this.up.engine]; },
   init(scene) {
     this.scene = scene; this.m = buildCar(); this.root = this.m.root; this.root.rotation.order = 'YXZ'; scene.add(this.root);
@@ -28,6 +30,9 @@ export const car = {
   applyUpgrades() { const u = this.up, m = this.m.up; m.ram.visible = u.ram > 0; m.armor1.visible = u.armor > 0; m.armor2.visible = u.armor > 1; m.engine1.visible = u.engine > 0; m.engine2.visible = u.engine > 1; m.lights.visible = u.lights > 0; if (this.t.cz !== [7, 9, 10][u.deck]) this.setDeck(u.deck); },
   reset(s, d = 2.2) { const y = roadYaw(s); this.yaw = this.ty = y; this.cx = roadX(s) + Math.cos(y) * d; this.cz = -s - Math.sin(y) * d; this.vx = this.vz = 0; this.v = 0; this.steer = 0; this.bob = this.bobV = 0; this.sp = this.sr = 0; this.cruise = false; this.place(1); },
   get s() { return -this.cz; },
+  /** Repaint: swaps the body colour in the baked vertex colours. */
+  setPaint(hex) { const n = new THREE.Color(hex); this.m.body.traverse(o => { const g = o.isMesh && o.geometry.attributes.color; if (!g) return; let I = o.userData.paint; if (!I) { const b = new THREE.Color(0x2f7772); I = []; for (let i = 0; i < g.count; i++) if (Math.abs(g.getX(i) - b.r) + Math.abs(g.getY(i) - b.g) + Math.abs(g.getZ(i) - b.b) < .004) I.push(i); o.userData.paint = I; } if (!I.length) return; for (const i of I) g.setXYZ(i, n.r, n.g, n.b); g.needsUpdate = true; }); },
+  setDriver(look) { if (this.look === look) return; this.look = look; this.m.body.remove(this.driver.root); const old = this.driver.root; this.driver = new Humanoid(look); this.driver.root.position.copy(old.position); this.driver.root.visible = old.visible; this.m.body.add(this.driver.root); },
   fwd(o = f) { return o.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); },
   damage(n, quiet) { if (n <= 0) return; n *= [1, .7, .5][this.up.armor]; this.hull = Math.max(0, this.hull - n); if (!quiet) { G.shake = Math.max(G.shake, clamp(n / 18, .1, .8)); } if (this.hull <= 0 && !this.broken) { this.broken = true; this.cruise = false; G.audio?.play('breakdown'); G.ui?.toast('Engine is dead. Repair it with scrap.', 'bad'); } },
   update(dt, inp) {
@@ -45,7 +50,8 @@ export const car = {
     this.steer = damp(this.steer, st * lerp(.62, .085, smooth(0, 32, Math.abs(vf))), 7, dt); const yr = -vf / WB * Math.tan(this.steer);
     this.yaw = wrapPi(this.yaw + yr * dt + (hb ? -vl * .03 * dt : 0)); const grip = hb ? 1.6 : off ? 4 : 9; vl *= Math.exp(-grip * dt); vl += yr * vf * (hb ? .5 : .12) * dt;
     const f2 = this.fwd(); this.vx = f2.x * vf - f2.z * vl; this.vz = f2.z * vf + f2.x * vl; this.v = vf; this.slip = vl; this.cx += this.vx * dt; this.cz += this.vz * dt;
-    if (alive && (inp || this.cruise)) this.fuel = Math.max(0, this.fuel - Math.abs(vf) * dt * .0052 * (off ? 1.4 : 1) - dt * .004); if (this.fuel <= 0 && !this.dry) { this.dry = true; this.cruise = false; G.audio?.play('breakdown'); G.ui?.toast('Out of fuel. Pour in a fuel can.', 'bad'); } if (this.fuel > 0) this.dry = false;
+    if (alive && (inp || this.cruise)) this.fuel = Math.max(0, this.fuel - Math.abs(vf) * dt * .0105 * (off ? 1.35 : 1) - dt * .004); if (this.fuel <= 0 && !this.dry) { this.dry = true; this.cruise = false; G.audio?.play('breakdown'); G.ui?.toast('Out of fuel. Pour in a fuel can.', 'bad'); } if (this.fuel > 0) this.dry = false;
+    if (this.res > 0 && this.fuel < this.fuelMax - .5) { const k = Math.min(this.res, dt * 4, this.fuelMax - this.fuel); this.res -= k; this.fuel += k; }
     this.off = off; this.collide(dt, vf); this.trailer(dt, vf); this.place(dt, yr * vf, th); this.effects(dt, vf, vl, off);
   },
   collide(dt, vf) {
