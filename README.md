@@ -56,9 +56,17 @@ Phones and tablets get on-screen controls.
 
 ## Playing together
 
-Pick **With friends** on the main menu, host a party and share the code. The host's browser runs the world, so it has to stay open. Players connect straight to each other with WebRTC, which means they can see each other's IP address.
+**Play online** puts you in a game with anyone who is playing, or opens a new one for others to join. Players see nicknames from a fixed list and set phrases only, never each other's IP address, and the host can remove people.
 
-The public [PeerJS](https://peerjs.com) broker is only used to introduce the browsers. To use your own, run `npx peerjs --port 9000` and open the game with `?peer=your-host:9000`. Very strict networks can block direct connections.
+**With friends** gives you a five-letter party code and an invite link. Friends connect straight to each other with WebRTC, so they can see each other's IP address. If a strict network blocks that, the game switches to the online server by itself.
+
+In both cases the host's browser runs the world, so it has to stay open.
+
+### The online server
+
+`api/online.js` is a Vercel Function that speaks WebSocket. It keeps games in memory, and copies of it agree on one leader through the Vercel Runtime Cache, so there is no database to set up. Vercel closes every socket after five minutes; the game replaces its own before that without losing messages. It uses your Vercel plan's function time while people are in online games.
+
+Friend codes are introduced by the public [PeerJS](https://peerjs.com) broker. To use your own, run `npx peerjs --port 9000` and open the game with `?peer=your-host:9000`.
 
 ## Code map
 
@@ -66,7 +74,8 @@ The public [PeerJS](https://peerjs.com) broker is only used to introduce the bro
 - `src/core`: materials, geometry tools, post-processing, particles, physics, audio, input
 - `src/world`: route and terrain, sky and weather, props, structures, streaming
 - `src/entities`: car and platform, characters, enemies, player, weapons
-- `src/net`: peer-to-peer connection, host rules, other players
+- `src/net`: connections, host rules, other players, online games
+- `api`: the online server (test it with `node --test tools/hub.test.mjs`)
 - `src/game`: run logic, loose items, building, classes and records, items, interface
 
 three.js and PeerJS are MIT licensed. Barlow is licensed under the SIL Open Font License. All licences are in `vendor/`.

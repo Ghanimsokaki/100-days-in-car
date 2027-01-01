@@ -11,6 +11,21 @@ const info = i => ({ nick: str(i?.nick, 7).replace(/[^\d-]/g, ''), day: int(i?.d
 const codeOf = s => { const c = str(s, 8).toUpperCase().replace(/[^A-Z]/g, ''); return c.length === 5 ? c : ''; };
 const fresh = () => { for (;;) { const c = Array.from(randomBytes(5), b => A[b % A.length]).join(''); if (!rooms.has(c)) return c; } };
 
+// ---- one server in charge ---------------------------------------------
+// The platform may run several copies of this file. Rooms live in one of them, so the copies agree on a leader
+// through a small shared cache. Anyone who reaches another copy is told to dial again.
+const nap = ms => new Promise(r => setTimeout(r, ms)), born = Date.now(); let cache = null, dep = 'local', sure = 0, asking = null;
+export function share(c, id) { cache = c; dep = id || 'local'; }
+const KEY = () => `main:${dep}`, mark = () => cache.set(KEY(), { iid, at: Date.now() }, { ttl: 60 });
+function lead(force) {
+  if (!cache || Date.now() < sure) return Promise.resolve(true);
+  return asking ||= (async () => { try { let m = await cache.get(KEY()); if (m && m.iid !== iid && !force && Date.now() - m.at < 40000) return false; await mark(); if (m?.iid !== iid) { await cache.set('latest', { dep, born }, { ttl: 86400 }); await nap(220); m = await cache.get(KEY()); if (m && m.iid !== iid) return false; } sure = Date.now() + 15000; return true; } catch { return true; } finally { asking = null; } })();
+}
+/** Keep the claim alive, and send everybody over when another copy or a newer release has taken it. */
+async function renew() { if (!cache || !rooms.size) return; try { const [m, l] = await Promise.all([cache.get(KEY()), cache.get('latest')]); if (m && m.iid !== iid || l && l.dep !== dep && l.born > born) { sure = 0; for (const r of rooms.values()) say(r.ws, { t: 'rotate' }); return; } await mark(); sure = Date.now() + 15000; } catch { /* try again next time */ } }
+setInterval(renew, 10000).unref();
+const GATED = new Set(['host', 'join', 'quick', 'list']);
+
 /** Send to one end, holding reliable messages for a moment if its socket is being replaced. */
 function pass(end, kind, s) { const w = end.ws; if (live(w)) { if (kind === 'f' && w.bufferedAmount > 250000) return; if (w.bufferedAmount > 4e6) { w.terminate(); return; } w.send(kind + s); } else if (kind === 'r') { if (end.hold.length < KEEP) end.hold.push(s); else end.gap = true; } }
 function attach(end, w) { clearTimeout(end.t); end.ws = w; end.next = null; for (const s of end.hold.splice(0)) w.send('r' + s); }
@@ -34,7 +49,9 @@ const CTL = {
   quick(w, d) { const not = Array.isArray(d.not) ? d.not.slice(0, 20) : [], r = open(int(d.v, 999), not).find(q => !q.ban.has(str(d.tok, 40))); if (r) return enter(w, r, d); const key = str(d.key, 40); if (key.length < 8 || rooms.size >= ROOMS) return say(w, { t: 'no', why: 'busy' }); const n = makeRoom(w, fresh(), key, { ...d, pub: true }); say(w, { t: 'ok', role: 'host', code: n.code, pub: true }); },
   list(w, d) { say(w, { t: 'list', iid, rooms: open(int(d.v, 999), []).slice(0, 20).map(r => ({ code: r.code, n: r.m.size + 1, ...r.info })) }); },
   info(w, d) { if (w.role === 'host' && w.room) w.room.info = info(d.info); },
-  kick(w, d) { const r = w.room, m = w.role === 'host' && r?.m.get(int(d.m, 9999)); if (!m) return; r.ban.add(m.tok); say(m.ws, { t: 'removed' }); setTimeout(() => m.ws?.close(), 300); bye(r, m); },
+  /** Remove a player. The ban holds even if they have already left. */
+  kick(w, d) { const r = w.room; if (w.role !== 'host' || !r) return; if (r.ban.size < 200) r.ban.add(str(d.tok, 40)); CTL.drop(w, d, 'removed'); },
+  drop(w, d, why) { const r = w.room, m = w.role === 'host' && r?.m.get(int(d.m, 9999)); if (!m) return; say(m.ws, { t: why || 'gone' }); const s = m.ws; setTimeout(() => s?.close(), 300); bye(r, m); },
   /** The old socket has nothing more to say: move over to its replacement. */
   swap(w) { const r = w.room, end = w.role === 'host' ? r : w.me; if (!r || end?.ws !== w) return w.close(); if (live(end.next)) attach(end, end.next); else if (w.role === 'host') endRoom(r, 'move'); else bye(r, end); w.room = null; w.close(); },
   /** A guest's new socket reached a server that has never heard of this room: ask the host to move there too. */
@@ -51,7 +68,7 @@ export function hub(w, req) {
     const now = Date.now(), dt = (now - last) / 1000; last = now; budget = Math.min(400, budget + dt * 160) - 1; bytes = Math.min(4e6, bytes + dt * 5e5) - buf.length; if (bin || budget < 0 || bytes < 0) { w.close(1008, 'too much'); return; } w.alive = true;
     const s = buf.toString(), k = s[0];
     if (k === 'r' || k === 'f') { const r = w.room; if (!r) return; if (w.role === 'guest') { if (w.me.ws === w) pass(r, k, `${w.me.id}|${s.slice(1)}`); return; } if (r.ws !== w) return; const at = s.indexOf('|'); if (at < 2 || at > 6) return; const to = s.slice(1, at), body = s.slice(at + 1); if (to === '*') for (const m of r.m.values()) pass(m, k, body); else { const m = r.m.get(+to); if (m) pass(m, k, body); } return; }
-    let d; try { d = JSON.parse(s); } catch { return; } if (d && Object.hasOwn(CTL, d.t)) CTL[d.t](w, d);
+    let d; try { d = JSON.parse(s); } catch { return; } if (!d || !Object.hasOwn(CTL, d.t)) return; if (!GATED.has(d.t)) { CTL[d.t](w, d); return; } if (w.room || w.wait) return; w.wait = true; lead(!!d.force).then(ok => { w.wait = false; if (!live(w)) return; ok ? CTL[d.t](w, d) : say(w, { t: 'retry' }); });
   });
   w.on('close', () => {
     socks.delete(w); const c = ips.get(ip) - 1; c > 0 ? ips.set(ip, c) : ips.delete(ip); const r = w.room; if (!r) return; const end = w.role === 'host' ? r : w.me; if (!end) return; if (end.next === w) { end.next = null; return; } if (end.ws !== w) return;

@@ -2,6 +2,11 @@
   "name": "100-days-in-car",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node tools/serve.mjs" },
-  "dependencies": { "ws": "^8.18.0" }
+  "scripts": {
+    "start": "node tools/serve.mjs"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.10",
+    "ws": "^8.18.0"
+  }
 }

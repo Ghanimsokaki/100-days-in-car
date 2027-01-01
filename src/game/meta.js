@@ -24,9 +24,9 @@ export const STARTERS = [
 const CODES = { bf205faa4901f6d9f411bf2d054aa838d79cc809ceb08e055b937788e4239563: { tokens: 200, paint: 'gold', text: '200 road tokens and the Solid Gold paint job' } };
 export const PAINTS = [['Teal', 0x2f7772], ['Rust', 0xa3452a], ['Mustard', 0xc08a2c], ['Navy', 0x2c4468], ['Olive', 0x5c6638], ['Cream', 0xcdbf9c], ['Black', 0x26221f], ['Plum', 0x6a3450], ['Solid Gold', 0xe0a21c, 'gold']];
 export const meta = {
-  tokens: 0, own: ['drifter', 'mechanic'], cls: 'drifter', paint: 0, best: 0, km: 0, runs: 0, wins: 0, codes: [], unlocks: [], name: '',
+  tokens: 0, own: ['drifter', 'mechanic'], cls: 'drifter', paint: 0, best: 0, km: 0, runs: 0, wins: 0, codes: [], unlocks: [], name: '', nick: '',
   load() { try { Object.assign(this, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* storage may be blocked */ } return this; },
-  save() { const { tokens, own, cls, paint, best, km, runs, wins, codes, unlocks, name } = this; try { localStorage.setItem(KEY, JSON.stringify({ tokens, own, cls, paint, best, km, runs, wins, codes, unlocks, name })); } catch { /* storage may be blocked */ } },
+  save() { const { tokens, own, cls, paint, best, km, runs, wins, codes, unlocks, name, nick } = this; try { localStorage.setItem(KEY, JSON.stringify({ tokens, own, cls, paint, best, km, runs, wins, codes, unlocks, name, nick })); } catch { /* storage may be blocked */ } },
   get class() { return CLASSES.find(c => c.id === this.cls) || CLASSES[0]; },
   apply(id) { const c = CLASSES.find(q => q.id === id) || CLASSES[0]; G.cls = c.id; G.mods = { repair: 1, grind: 1, melee: 1, heal: 1, drain: 1, slots: 0, luck: 0, reload: 1, alien: 1, ...c.mods }; return c; },
   /** Next paint this profile may use. */
