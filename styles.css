@@ -103,3 +103,12 @@ kbd{font:700 15px/1 var(--c);display:inline-grid;place-items:center;min-width:25
 .bigcode{margin:16px 0;font:800 clamp(64px,13vw,124px)/.9 var(--c);letter-spacing:.09em;color:#ffcf6a}.field{display:grid;gap:7px;margin-bottom:6px}.field label{font:600 19px/1 var(--c)}#pcode{text-transform:uppercase;letter-spacing:.12em}.note{color:var(--dim);font-size:14px;margin-top:18px}
 .chatbtn{display:none}.touch.net .chatbtn{display:block}
 @media(max-width:900px){#party{top:88px;left:12px}#chat{bottom:120px;left:12px}}
+
+/* installed app: notches, rotation, steps */
+#hud{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#menu{padding-left:max(clamp(18px,5vw,84px),env(safe-area-inset-left));padding-right:max(clamp(18px,5vw,84px),env(safe-area-inset-right))}
+#panel{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#turn{display:none}.steps{margin:16px 0;padding-left:26px;font-size:18px;line-height:1.7}
+@media(orientation:portrait) and (pointer:coarse){#menu.off~#turn{position:fixed;inset:0;z-index:35;display:grid;place-content:center;justify-items:center;gap:20px;background:#170d0af2;font:700 28px/1.1 var(--c);text-align:center}#turn svg{width:120px;fill:none;stroke:var(--haz);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}#turn p{margin:0}}
+/* phones held sideways: sign on the left, buttons on the right */
+@media(orientation:landscape) and (max-height:520px){#menu{grid-template-columns:minmax(0,38vw) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:26px;row-gap:12px;align-content:start;overflow:auto;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));background:#120b0799}#menu .plate{grid-row:1;grid-column:1;width:100%;border-radius:18px;align-self:start}#menu .plate h1{font-size:clamp(44px,10.4vw,104px)}#menu .plate small,#menu .plate span{font-size:clamp(12px,2.1vw,21px)}#menu .plate i{width:10px;height:10px;top:15px;left:17px}#menu .plate i:nth-of-type(2){left:auto;right:17px}#menu .plate i:nth-of-type(3){top:auto;bottom:15px}#menu .plate i:nth-of-type(4){top:auto;bottom:15px;left:auto;right:17px}#mnav{grid-row:1;grid-column:2;width:auto;gap:8px;align-content:start}#mnav .btn{font-size:19px;padding:9px 15px}#mnav .btn small{font-size:13px}#msub{grid-row:2;grid-column:1/-1;max-width:none}#mfoot{grid-row:4;grid-column:1}}

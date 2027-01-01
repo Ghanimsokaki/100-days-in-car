@@ -2,7 +2,11 @@
 
 A 3D survival road trip that runs in the browser. You drive a beat-up station wagon towing a wooden platform along a desert highway to Area 51. Search the buildings by day, build on the platform, and stay alive at night. Inspired by Dead Rails and A Dusty Trip, with a car.
 
-Everything you see and hear (models, textures, animation, sound, music) is generated in code. There are no image, model or audio files.
+Everything you see and hear (models, textures, animation, sound, music) is generated in code. The only image files are the app icon and three screenshots for the install dialog.
+
+## Install it as an app
+
+Open the game and choose **Get the app** on the main menu. It installs from Chrome, Edge or Android with one click, and from Safari with Add to Home Screen. The app opens full screen, has its own icon and plays offline after the first visit. Updates arrive the next time it opens online.
 
 ## Play locally
 
@@ -58,6 +62,7 @@ The public [PeerJS](https://peerjs.com) broker is only used to introduce the bro
 
 ## Code map
 
+- `manifest.webmanifest`, `sw.js`, `src/app.js`: installable app and offline play (`tools/icon.html` is the icon source)
 - `src/core`: materials, geometry tools, post-processing, particles, physics, audio, input
 - `src/world`: route and terrain, sky and weather, props, structures, streaming
 - `src/entities`: car and platform, characters, enemies, player, weapons

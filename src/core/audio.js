@@ -46,6 +46,8 @@ export const audio = {
     const e = this.eng = { o: [], g: C.createGain(), f: C.createBiquadFilter() }, ws = C.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 2.6); } ws.curve = cv; e.f.type = 'lowpass'; e.f.frequency.value = 300; e.f.Q.value = 1.2; e.g.gain.value = 0; for (const [m, t, v] of [[1, 'sawtooth', .5], [.5, 'square', .35], [2.01, 'sawtooth', .16]]) { const o = C.createOscillator(), g = C.createGain(); o.type = t; g.gain.value = v; o.connect(g); g.connect(ws); o.start(); e.o.push([o, m]); } const lf = C.createOscillator(), lg = C.createGain(); lf.type = 'square'; lg.gain.value = 7; lf.connect(lg); for (const [o] of e.o) lg.connect(o.frequency); lf.start(); e.lf = lf; ws.connect(e.f); e.f.connect(e.g); e.g.connect(sfx);
     this.nt = C.currentTime + 1; this.volume();
   },
+  /** Silence everything while the app is in the background. */
+  sleep(v) { if (!C) return; v ? C.suspend() : C.resume(); },
   volume() { if (!C) return; sfx.gain.value = G.settings.volume; mus.gain.value = G.settings.music * .8; },
   play(n, o = {}) {
     if (!C || !FX[n]) return; if ((this.last ||= {})[n] > C.currentTime - .035) return; this.last[n] = C.currentTime; let v = (o.v ?? 1) * (VOL[n] ?? 1), pan = 0; if (o.p && G.camera) { const c = G.camera, dx = o.p.x - c.position.x, dy = o.p.y - c.position.y, dz = o.p.z - c.position.z, d = Math.hypot(dx, dy, dz); v *= 1 / (1 + d * d * .004); if (v < .02) return; const m = c.matrixWorld.elements; pan = clamp((dx * m[0] + dz * m[2]) / Math.max(d, 1), -1, 1) * .8; }
