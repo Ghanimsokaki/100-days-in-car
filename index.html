@@ -66,6 +66,10 @@
 
 <div id="load"><div class="plate"><i></i><i></i><i></i><i></i><small>Drive in a car for</small><h1>100 DAYS</h1><span>Nevada &nbsp; Area 51</span></div><div class="road"><i id="lbar"></i></div><p id="lmsg">Warming up the engine</p></div>
 <noscript>This game needs JavaScript and WebGL 2.</noscript>
+<script>
+// If the game file is refused or cut off, try once more, then say so instead of loading forever.
+addEventListener('error', e => { if (e.target.tagName !== 'SCRIPT' || e.target.type !== 'module' || window.ready) return; let t = 0; try { t = +sessionStorage.getItem('100days.retry') || 0; sessionStorage.setItem('100days.retry', Date.now()); } catch { t = Date.now(); } if (Date.now() - t > 30000) { location.reload(); return; } window.failed = true; const b = document.createElement('button'); b.className = 'btn y'; b.textContent = 'Try again'; b.onclick = () => location.reload(); document.getElementById('load').replaceChildren(Object.assign(document.createElement('p'), { textContent: 'The game could not load. Check your connection.' }), b); }, true);
+</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
