@@ -14,11 +14,11 @@ Open the game and choose **Get the app** on the main menu. It installs from Chro
 node tools/serve.mjs
 ```
 
-Then open http://localhost:5173. There is no build step and nothing to install: three.js and the fonts are in `vendor/`. Any static host works.
+Then open http://localhost:5173. There is no build step: three.js and the fonts are in `vendor/`, and any static host works. To try **Play online** on your own computer, run `npm install` once first.
 
 ## What is in it
 
-- **Co-op:** up to four players over a direct peer-to-peer connection. One player hosts and shares a five-letter code or a link. Everyone rides the same car: one drives, the rest fight, loot, build and grind. Fallen friends can be pulled back up.
+- **Online co-op:** up to four players. Press Play online to join anyone, or share a five-letter code or a link with friends. Everyone rides the same car: one drives, the rest fight, loot, build and grind. Fallen friends can be pulled back up.
 - **Your house:** each run starts in your bedroom. Take one starter item from the living-room table.
 - **Crafting tables:** at home, in every town, and on the platform. Weapons, ammo, medicine and car upgrades.
 - **The lobby:** walk around Last Stop Garage, pick one of eight classes, repaint the car, shoot bottles, then get in and go. Runs pay road tokens that unlock classes.
