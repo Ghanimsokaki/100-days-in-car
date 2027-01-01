@@ -12,7 +12,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener('message', e => { if (e.data?.type !== 'keep') return; const here = self.registration.scope; e.waitUntil((async () => { let n = 0; for (const u of e.data.files.slice(0, 200)) { if (!String(u).startsWith(here)) continue; try { if (!await saved(u)) await keep(u, await fetch(u)); if (await saved(u)) n++; } catch { /* next visit will try again */ } } e.source?.postMessage({ type: 'kept', n }); })()); });
 
 self.addEventListener('fetch', e => {
-  const q = e.request, url = new URL(q.url); if (q.method !== 'GET' || url.origin !== location.origin || !url.href.startsWith(self.registration.scope)) return;
+  const q = e.request, url = new URL(q.url); if (q.method !== 'GET' || url.origin !== location.origin || !url.href.startsWith(self.registration.scope) || url.pathname.startsWith('/api/')) return;
   if (q.mode === 'navigate') {
     e.respondWith((async () => { const late = new Promise((_, no) => setTimeout(() => no(new Error('slow')), 7000)), net = fetch(q); try { const r = await Promise.race([net, late]); offlineUntil = 0; if (good(r) && url.pathname === new URL(self.registration.scope).pathname) e.waitUntil(keep('./', r.clone())); return r; } catch { const c = await saved('./'); if (!c) return net; offlineUntil = Date.now() + 45000; return c; } })());
     return;
