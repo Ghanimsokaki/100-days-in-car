@@ -14,7 +14,9 @@ Open the game and choose **Get the app** on the main menu. It installs from Chro
 node tools/serve.mjs
 ```
 
-Then open http://localhost:5173. There is no build step: three.js and the fonts are in `vendor/`, and any static host works. To try **Play online** on your own computer, run `npm install` once first.
+Then open http://localhost:5173. The game runs straight from `src/`: three.js and the fonts are in `vendor/`. To try **Play online** on your own computer, run `npm install` once first.
+
+For hosting, `npm run build` packs everything into `public/`. Vercel does this by itself on every push to `main`.
 
 ## What is in it
 
