@@ -1,6 +1,6 @@
 // Offline support. Online, files always come fresh from the network so updates arrive at once.
 // If the page itself cannot be reached, that whole visit is served from the last good copy.
-const CACHE = '100days-v1', CORE = ['./', 'styles.css', 'src/main.js', 'manifest.webmanifest', 'vendor/three.module.js', 'vendor/three.core.js', 'vendor/peerjs.min.js', 'icons/icon-192.png'];
+const CACHE = '100days-v2', CORE = ['./', 'styles.css', 'src/main.js', 'manifest.webmanifest', 'vendor/three.module.js', 'vendor/three.core.js', 'vendor/peerjs.min.js', 'icons/icon-192.png'];
 let offlineUntil = 0;
 const good = r => r && r.status === 200 && r.type === 'basic' && !r.redirected;
 const keep = async (key, r) => { if (good(r)) await (await caches.open(CACHE)).put(key, r.clone()); return r; };
@@ -18,5 +18,5 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (Date.now() < offlineUntil) { e.respondWith(saved(q).then(c => c || fetch(q))); return; }
-  e.respondWith(fetch(q).then(r => { if (good(r)) e.waitUntil(keep(q, r.clone())); return r; }).catch(async x => { const c = await saved(q); if (c) return c; throw x; }));
+  e.respondWith(fetch(q).then(async r => { if (good(r)) { e.waitUntil(keep(q, r.clone())); return r; } return r.status >= 400 && await saved(q) || r; }).catch(async x => { const c = await saved(q); if (c) return c; throw x; }));
 });

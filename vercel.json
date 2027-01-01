@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": { "api/online.js": { "maxDuration": 300 } }
+  "functions": {
+    "api/online.js": {
+      "maxDuration": 300
+    }
+  },
+  "buildCommand": "node tools/build.mjs",
+  "outputDirectory": "public"
 }
